@@ -100,6 +100,9 @@ label.meta{display:block}
   #panel{border-left:0;border-top:1px solid var(--line);border-radius:22px 22px 0 0;margin-top:-22px;position:relative;z-index:3;padding:20px 18px calc(18px + env(safe-area-inset-bottom));gap:12px}
   body.typing #app{grid-template-rows:minmax(0,20fr) minmax(0,80fr)}
   body.typing #hs{display:none}
+  body.pro #ap{display:none}
+  .idc .pg{display:block;margin-top:8px;color:var(--mint);font-size:12px}
+  #cv{image-rendering:pixelated}
   h2{font-size:22px}.txt{font-size:17px}
 }
 @media (max-width:700px){
@@ -129,7 +132,7 @@ label.meta{display:block}
 <div class="ov on" id="title" role="dialog" aria-label="主畫面">
   <div class="wrap">
     <h1>城市微光<small>深夜部屋 · City Glimmer: Midnight Room</small></h1>
-    <p class="lead">晚上八點，你終於回到自己的房間。今晚有 4 點精力，想先做什麼、要不要早點睡，都由你決定。沒有標準答案，每一個選擇都會被溫柔接住。</p>
+    <p class="lead">晚上八點，你終於回到自己的房間。今晚有 4 點精力，想先做什麼、要不要早點睡，都由你決定。沒有標準答案，每一個選擇都會被溫柔接住。<br>陪一個人走過週一到週五：今晚的選擇，明天會被記得。</p>
     <div class="ids" id="ids"></div>
     <div class="row">
       <button class="btn" id="openAlbum" type="button">記憶相簿</button>
@@ -267,11 +270,243 @@ function echo(t){
   return '謝謝你願意把這些話放在這裡，它們被好好地收下了。';
 }
 
+/* ================= 一週故事線：週一到週五，前一晚的選擇會在隔天被記得 ================= */
+const DAYS=['週一','週二','週三','週四','週五'],WEEK=5;
+const STORY={
+renter:[
+ {t:'少了一副餐具'},
+ {t:'續約通知',
+  off:'房東在 LINE 上傳了一張合約照片：「下個月到期喔，續約的話租金要調整一下。」你把對話框縮到最小，繼續改簡報。',
+  walk:'路過一棟貼著「招租」紅紙的老公寓。你停下來看了一眼價格，又默默走開。',
+  re:{suppress:'昨晚你替別人按了讚。今天中午又滑到那張新房照片，心裡還是輕輕刺了一下。',boundary:'昨晚你把社群關掉了。今天通勤時沒有滑手機，才發現捷運窗外的天色其實很好看。',honest:'昨晚私訊的老朋友小禾，今天又傳來一句：「下週吃飯，說好了喔！」',blank:'昨晚你什麼都沒回。今天醒來，那些照片還在，只是好像沒那麼重了。'},
+  intro:'門一關上，手機又亮了——房東補了一句：「一個月多兩千，可以嗎？」\n這間九坪的小房子突然變得很具體：它的價格、它的窗、它陪你的這兩年。',
+  ph:{x:'房東：「如果不續，月底前要跟我說喔，我好安排看房。」\n多兩千，是你一個月的外食預算；搬走，又要重新認識一條陌生的街。',
+   a:[['回「好的沒問題，我續」','你很快答應了，像怕給人添麻煩。關掉對話框後，你在記帳 App 裡默默把「外食」那格調低了。'],
+      ['回「可以給我幾天想想嗎？金額也想跟您討論」','房東回：「當然，週五前跟我說就好。」原來替自己多爭取一點時間，對方也接得住。'],
+      ['打給小禾：「我可能要搬家了，好煩」','小禾在電話那頭說：「要不要來我這區看看？我家樓下的麵店超好吃。」被聽見的煩惱，好像就少了一半。'],
+      ['已讀，先不回','你把手機扣在桌上。這件事明天也還在，但今晚不必是做決定的時候。']]}},
+ {t:'隔壁的敲門聲',
+  off:'主管在會議上說：「這案子你處理得很好。」你點頭微笑，散會後一個人在茶水間多站了一下，想把這句話收好。',
+  walk:'便利商店換了新店員，她對你說了聲「晚安」。你愣了一下才想起要回。',
+  re:{suppress:'昨晚你答應續約了。今天記帳時，你把手搖飲那一欄刪掉了。',boundary:'房東今天傳來：「金額我們可以再談，多一千五你看如何？」',honest:'小禾傳來一張麵店照片：「週末帶你去吃，順便看看這區的房子。」',blank:'房東的訊息還停在昨天。你知道遲早要回，只是今天先上了班。'},
+  intro:'剛把外套掛好，門外傳來兩聲很輕的敲門聲。\n這棟樓住了兩年，你連隔壁住的是誰都不知道。',
+  ev:{t:'隔壁的敲門聲',x:'門外是一個抱著紙箱的年輕人：「不好意思，我剛搬來隔壁……請問你有剪刀可以借我嗎？東西全封在箱子裡了。」',
+   a:[['借剪刀，順便幫忙拆了兩個箱子','你們蹲在走廊上拆箱。對方說：「這裡晚上好安靜，我有點不習慣。」你說：「我也是，習慣了就好。」','care'],
+      ['遞出剪刀：「慢慢來，不用急著還」','門關上之後，你發現自己嘴角還掛著笑。一個簡單的善意，剛剛好的距離。','boundary'],
+      ['說：「我剛搬來時也一樣，什麼都找不到」','對方鬆了一口氣：「那我以後有問題可以問你嗎？」這棟樓，第一次有了一個認識的人。','honest']]},
+  ph:{x:'媽媽傳來：「最近變冷，有沒有多穿？租的地方還好嗎？」後面跟著三個愛心貼圖。',
+   a:[['回「很好啊，都沒問題！」','你傳了一個笑臉，媽媽回「那就好」。你沒提漲租的事，因為不想讓她擔心。'],
+      ['回「最近在想要不要續約，週末再打給你」','媽媽說：「好，週末打給我，我幫你想。」有些事先說一聲，就不用一個人扛到最後。'],
+      ['打給媽媽，說說房子、說說工作','你們聊了二十分鐘。媽媽說：「搬回來也可以啊。」你沒有答應，但心裡有一塊地方被墊得很軟。'],
+      ['已讀，回一個貼圖','你回了一個貼圖。今晚太累了，愛不會因為一個貼圖就變少。']]}},
+ {t:'下次是什麼時候',
+  off:'下午小禾傳來：「今晚有空嗎？我剛好在你公司附近！」你看了看還沒做完的報表，回了「我再看看」。',
+  walk:'路過那間拉麵店，玻璃後面兩個朋友笑著碰杯。今晚，你差一點也坐在那裡。',
+  re:{suppress:'昨晚你跟媽媽說一切都好。今天她又轉傳了一支「冬天保暖十招」的影片。',boundary:'你答應週末打給媽媽。行事曆的週六，多了一個小小的電話圖示。',honest:'媽媽今天傳來：「我查了一下，你那區附近有便宜一點的套房喔。」她真的放在心上了。',blank:'媽媽沒有再傳訊息，只在你昨天的貼圖上按了一個愛心。'},
+  intro:'最後你還是加班到七點，沒能赴約。小禾說：「沒關係，下次！」\n可是「下次」這兩個字，你們已經說了快一年。',
+  ph:{x:'小禾：「你最近是不是很累？每次約你都在加班。我不是在怪你，只是有點想你。」',
+   a:[['回「抱歉抱歉，下次一定！」','你又道了一次歉。小禾回：「好吧，你自己保重。」你看著那句話，突然不太確定「下次」什麼時候會來。'],
+      ['回「這週六中午我把時間留給你，不加班」','小禾秒回：「說好了！我訂位！」你把週六中午設成「勿排會議」——這是你第一次替朋友擋下工作。'],
+      ['回「其實我最近真的很累，也很想你們」','小禾直接打了過來，什麼都沒說，先聽你講了十分鐘。掛電話前她說：「你不是一個人喔。」'],
+      ['已讀，盯著那句話很久','你沒有回，但「有點想你」那四個字，整晚都在你心裡亮著。']]}},
+ {t:'這個房間',
+  off:'週五的辦公室早早就空了。你把檔案一個一個關掉，這一次，你沒有多留。',
+  walk:'這條路你走了兩年。今天你走得很慢，像在跟每一盞路燈打招呼。',
+  re:{suppress:'昨晚你說了「下次一定」。今天小禾沒有再傳訊息，你有點想先開口。',boundary:'明天中午的位子，小禾已經訂好了，還傳來菜單：「先選好要吃什麼！」',honest:'小禾今天傳了一張你們大學時的合照：「這兩個人，明天見。」',blank:'那句「有點想你」還停在對話框最上面，你一直沒有滑掉它。'},
+  intro:'週五前要給房東答覆了。你打開燈，第一次很認真地看著這個房間：窗邊的收音機、不成對的湯匙、隔壁傳來的拆箱聲。',
+  ev:{t:'給房東的答覆',x:'手機停在房東的對話框。游標一閃一閃，等你打下這一週的答案。',
+   a:[['續約：「這裡已經是我的家了。」','房東回：「好，那就照上次說的。」你看著窗外，覺得這個小房間比一週前更像家了。','care'],
+      ['不續約：「謝謝您這兩年的照顧，我想換個地方試試。」','送出之後，你有點害怕，也有點雀躍。新的街、新的窗——你終於讓生活往前走了一步。','boundary'],
+      ['「可以再給我幾天嗎？我想好好想清楚。」','房東說：「當然。」你發現不急著回答，本身也是一種答案。','honest']]},
+  ph:{x:'群組裡大家在約週末。小禾私訊你：「明天見？」',
+   a:[['回「好啊，看你方便的時間」','你又把決定交給了別人——但這一次，你是真的會到。'],
+      ['回「明天中午見，我記得那間麵店」','你把鬧鐘調好。這一週，你學會了替自己和在乎的人留時間。'],
+      ['回「明天見。謝謝你這週一直沒放棄約我」','小禾回了一長串哭臉：「笨蛋，朋友就是這樣啊。」'],
+      ['回一個貼圖，把手機放下','你回了一個點頭的貼圖。明天會見到面，今晚先讓自己安靜一下。']]},
+  fin:{suppress:'這一週，你總是先替別人著想：答應、道歉、說沒問題。這份溫柔很珍貴——下一週，也記得留一點給自己。',
+       boundary:'這一週，你學會了說「讓我想想」、「我把時間留給你」。原來界線不是牆，是讓你和在乎的人都站得穩的地方。',
+       honest:'這一週，你一次又一次把真心話說出口：給朋友、給媽媽、給新鄰居。這座城市沒有變小，但你不再是一個人了。',
+       blank:'這一週，你常常選擇安靜。那不是逃避，是你在很累的日子裡，替自己找到的呼吸方式。'}}
+],
+couple:[
+ {t:'空著的另一側'},
+ {t:'想當面說的事',
+  off:'對方傳來：「今晚可以早點回來嗎？有件事想當面跟你說。」你盯著這句話，報表上的數字一個都看不進去。',
+  walk:'你在路口等紅燈，腦中把「有件事想說」的各種可能想了一遍。綠燈亮了，你才發現自己沒動。',
+  re:{suppress:'昨晚你回了「沒關係你忙」。今天對方傳來一張早餐照片：「幫你留了一個。」',boundary:'對方今天說：「週六早上我手機會關機，說好的。」你看著那句話笑了。',honest:'早上醒來，對方在你枕邊放了一張便條：「語音我聽了三遍。」',blank:'昨晚你沒回。今天對方小心地問：「你還好嗎？」'},
+  intro:'你九點到家，對方還沒回來。\n桌上放著兩份還沒拆的外送，貼著一張便利貼：「我十點前一定到。」',
+  ph:{x:'對方：「抱歉，臨時被主管留下來，那件事……明天再說好嗎？不是壞事，別擔心。」\n「不是壞事」四個字，反而讓你更睡不著。',
+   a:[['回「好，你慢慢忙，我等你」','你把外送熱了兩次，最後一個人吃完。你一直很會等，只是今晚，等得有點久。'],
+      ['回「好，但明天晚餐前一定要說喔，我會擔心」','對方回：「好，明天七點，我請假早退。」把擔心說清楚，對方才知道要往哪裡走。'],
+      ['回「其實我現在就很想知道，我有點不安」','對方打電話過來：「是調職的事……我想跟你一起決定。」原來對方也在等一個說出口的機會。'],
+      ['已讀，先去洗澡','熱水沖下來的時候，你決定今晚先不想了。明天的事，明天的你會處理。']]}},
+ {t:'台中三個月',
+  off:'整天你都心不在焉。午餐時同事聊到「遠距離戀愛」，你差點把湯灑出來。',
+  walk:'一對情侶在捷運站口道別，抱了很久才分開。你別過頭，假裝在看站名。',
+  re:{suppress:'昨晚你一個人吃完了兩份外送裡的一份。另一份，你今天中午帶去公司吃了。',boundary:'對方今天真的六點就到家了，還買了你愛吃的那家滷味。',honest:'因為昨晚的電話，你已經知道是調職的事。今天，你們都在等晚上好好談。',blank:'昨晚你很早就睡了。今天對方傳來：「今晚一定說。」'},
+  intro:'今晚兩個人都在家。餐桌上的燈開著，對方坐在你對面，手一直轉著杯子。',
+  ev:{t:'台中三個月',x:'「公司想派我去台中支援三個月，」對方說，「可能是升遷的機會。可是……我不想讓我們變得更遠。」\n空氣安靜了好一會兒。',
+   a:[['握住對方的手：「你去吧，我們撐得過去」','對方紅了眼眶：「你確定？」你點頭。你想讓對方飛，只是心裡有個地方，悄悄空了一格。','care'],
+      ['說：「我支持你，但我們要約好每週怎麼見面」','你們拿出行事曆，一格一格排好：隔週回來、每晚十點視訊。愛需要浪漫，也需要規則。','boundary'],
+      ['說：「我很怕。我怕我們會習慣沒有彼此」','對方靠過來抱住你：「我也怕。所以我們要一直說，一直說出來。」','honest']]},
+  ph:{x:'深夜，對方睡著了。你的手機跳出好友的訊息：「欸，聽說你們家那位要調職？你還好嗎？」',
+   a:[['回「很好啊，這是好事！」','你打了一串開心的貼圖，然後在黑暗裡看了天花板很久。'],
+      ['回「我還在消化，過幾天再跟你說」','好友回：「好，隨時。」你替自己留了一點整理心情的時間。'],
+      ['回「老實說有點難過，可以跟你聊聊嗎？」','你們聊到一點。好友說：「難過不代表不支持，你可以兩個都有。」'],
+      ['已讀，把手機調成靜音','你把手機放到床頭，聽著對方的呼吸聲。至少今晚，對方還在這裡。']]}},
+ {t:'倒數',
+  off:'對方下週一就要出發了。你在工作空檔查了台中的天氣，又查了高鐵時刻表。',
+  walk:'路過一間雜貨店，櫥窗裡有一對杯子。你站在玻璃前想了想，走進去買了下來。',
+  re:{suppress:'昨晚你跟好友說「這是好事」。今天你在廁所裡哭了兩分鐘，然後補好妝回座位。',boundary:'好友今天傳來一家餐廳：「等你準備好，我請你吃飯。」',honest:'好友今天寄了一張貼圖：「難過和支持可以同時存在。」你存了起來。',blank:'你昨晚很早關機。今天醒來，對方已經幫你泡好了咖啡。'},
+  intro:'對方在收拾行李箱。衣服攤了一床，那件你們第一次約會時穿的外套，被小心地摺在最上面。',
+  ph:{x:'對方從房間喊：「欸，你覺得我要帶幾件外套？」\n接著是你的手機震動，是對方傳來的訊息：「其實我是想問，你會不會想我。」',
+   a:[['回「一定會啊，你好好工作」','你打了一個大大的笑臉。你總是先讓對方安心，把自己的捨不得藏在後面。'],
+      ['回「會。所以每天十點要視訊，不准忘記」','對方從房間探頭：「遵命！」笑聲在小小的房子裡迴盪。'],
+      ['走進房間，直接抱住對方','你什麼都沒傳，直接走進去抱住了對方。衣服掉了一地，你們誰都沒去撿。','honest'],
+      ['已讀，假裝沒看到','你把手機扣下。有些話太重了，今晚還說不出口——沒關係。']]}},
+ {t:'兩個杯子',
+  off:'週五你準時下班，這一週第一次。主管看了你一眼，什麼都沒說，只點了點頭。',
+  walk:'包包裡裝著那對新杯子。你走得很快，第一次覺得回家的路有點太長。',
+  re:{suppress:'昨晚你說「你好好工作」。今天，你把想說的話寫在一張小卡上，藏進對方的行李箱。',boundary:'每晚十點的視訊鬧鐘，對方已經設好了，還取了名字：「回家時間」。',honest:'昨晚你們抱著說了很久的話。今天兩個人的眼睛都有點腫。',blank:'昨晚沒說出口的那句話，你今天一直放在心裡。'},
+  intro:'這是對方出發前的最後一個週五晚上。房子裡很安靜，行李箱立在門邊。',
+  ev:{t:'最後一個週五',x:'你拿出那對新杯子放在桌上。對方愣住了，然後笑：「一人帶一個？」',
+   a:[['「你帶一個去台中，想我的時候就用它喝水。」','對方把杯子用衣服包了三層，小心地放進行李箱。距離還在，但你們之間多了一條看得見的線。','care'],
+      ['「每晚十點，我們一起用這個杯子喝東西。」','你們約好了一個小小的儀式。三個月不短，但它被切成了九十個「十點見」。','boundary'],
+      ['「我會很想你。這次我不想假裝沒事。」','對方抱住你很久：「謝謝你說出來。我也是。」','honest']]},
+  ph:{x:'對方已經睡了，手機亮了一下——是對方睡前設定好的訊息：「謝謝你這一週。」',
+   a:[['回「謝什麼，應該的」','你又把感謝推了回去。下一次，試試看就收下它吧。'],
+      ['回「也謝謝你願意跟我一起決定」','你想起這一週的每一次商量。原來兩個人，是可以一起把路排好的。'],
+      ['回「我愛你。三個月後見。」','送出之後，你把手機抱在胸口，靜靜聽著身旁的呼吸聲。'],
+      ['不回，轉身抱住熟睡的對方','你沒回訊息，只把額頭輕輕靠在對方背上。今晚，這樣就夠了。']]},
+  fin:{suppress:'這一週，你總是先成全對方：先說沒關係、先說你去吧。你的愛很大——也請記得，你的不捨同樣值得被看見。',
+       boundary:'這一週，你們把愛排進了行事曆：幾點視訊、哪天見面。原來約定不是束縛，是兩個人在遠方也找得到彼此的路標。',
+       honest:'這一週，你把害怕、想念和捨不得都說出口了。距離沒有因此變短，但你們的心，比以前更近。',
+       blank:'這一週，你常常選擇安靜地陪著。有些愛不需要說太多，靠在一起的溫度，對方都收到了。'}}
+],
+family:[
+ {t:'三十分鐘'},
+ {t:'健檢報告',
+  off:'公司的健檢報告寄到信箱，紅字寫著「建議回診複檢」。你看了兩秒就關掉，因為下午還要幫長輩預約掛號。',
+  walk:'藥局的燈還亮著。你走進去，替長輩買了一盒保健品，卻沒想到要替自己買點什麼。',
+  re:{suppress:'昨晚你一則一則回完了所有訊息。今天開會時，你差點打了瞌睡。',boundary:'昨晚你把群組靜音了。今天早上回訊息，發現天也沒塌下來。',honest:'昨晚你請家人換你載長輩回診，對方真的請好假了。',blank:'昨晚你盯著積木發呆了好久。今天早上，你把它撿起來放回了盒子裡。'},
+  intro:'家裡終於安靜了。你把包包放下，那份健檢報告的信件，還在手機裡等著你點開。',
+  ph:{x:'你點開健檢報告：血壓偏高、睡眠不足、建議回診複檢。\n同一時間，家長群組又跳出：「週五的親子表演，家長記得來喔！」',
+   a:[['關掉報告，先回群組「好的收到」','你又把自己排在最後一個。報告靜靜躺在信箱裡，像一個沒被打開的禮物。'],
+      ['預約下週複檢，再回群組','你在週二上午預約了複檢，按下確認的那一刻，好像替自己蓋了一個章：「我也很重要。」'],
+      ['傳給另一半：「報告有紅字，我有點怕」','對方很快打來：「明天我陪你去掛號，別一個人想。」你這才發現，自己一直憋著一口氣。'],
+      ['已讀，先去刷牙','鏡子裡的你看起來很累。今晚先睡吧，報告不會跑掉。']]}},
+ {t:'發燒的夜',
+  off:'下午老師打電話來：「小安有點發燒，可以來接嗎？」你看著快開始的會議，手指停在鍵盤上。',
+  walk:'你一手抱著小安，一手提著包包。路燈下，你們的影子疊成了一個。',
+  re:{suppress:'昨晚你關掉了健檢報告。今天上樓梯時，你喘得比平常厲害。',boundary:'下週二的複檢通知寄來了，你把它設成了手機桌布。',honest:'今天早上另一半已經幫你掛好號了，還傳了一句：「不准偷跑。」',blank:'昨晚你早早睡了，今天醒來，頭沒有那麼重了。'},
+  intro:'小安退燒了一點，在你懷裡睡著。長輩房間的燈也關了。\n整個家只剩冰箱的聲音，和你自己的心跳。',
+  ev:{t:'半夜的體溫計',x:'凌晨前，小安又燒到三十八度五，迷迷糊糊地說：「媽媽／爸爸，我好熱……」\n明天早上，你還有一個推不掉的會議。',
+   a:[['守在床邊，每半小時量一次體溫','小安的燒在天亮前退了。你在床邊睡著了，手還握著那支體溫計。','care'],
+      ['叫醒另一半輪班：「你守到三點，換我」','兩個人輪流，誰都沒有撐到極限。家是大家的，夜晚也可以分一半。','boundary'],
+      ['傳訊息給主管：「孩子發燒，明天請半天假」','主管回：「快去照顧孩子，會議我延期。」原來開口請假，沒有你想像中那麼難。','honest']]},
+  ph:{x:'媽媽傳來：「小安還好嗎？我明天過去幫你顧？」\n你知道她膝蓋不好，坐公車要四十分鐘。',
+   a:[['回「不用啦，我可以」','你又一次說了「我可以」。媽媽回「好，有事要說喔」，你知道她其實很想幫忙。'],
+      ['回「明天下午來好嗎？我早上可以」','媽媽說：「好，我帶雞湯去。」你把一天切成兩半，誰都不用硬撐。'],
+      ['回「媽，其實我好累，你來我會很開心」','媽媽回：「傻孩子，早點說嘛。」你看著那四個字，鼻子突然酸了。'],
+      ['已讀，明早再回','你把手機放下，摸了摸小安的額頭。明天的事，明天再排。']]}},
+ {t:'表演前一晚',
+  off:'主管把週五下午的會議時間發出來了：三點，剛好是小安表演的時間。',
+  walk:'路過一家文具店，櫥窗貼著「親子表演道具特價」。你想起小安說，她演的是一棵會唱歌的樹。',
+  re:{suppress:'你昨晚說「我可以」。今天媽媽還是偷偷寄了一包中藥材過來。',boundary:'媽媽今天下午帶了雞湯來，小安喝了兩碗，你也喝了一碗。',honest:'媽媽今天來了，抱著你說：「辛苦了。」你在她肩上靠了好一會兒。',blank:'今天早上回了媽媽，她說：「好好休息就好。」'},
+  intro:'小安的燒退了，坐在床上練習明天的歌。她唱錯了好幾次，自己笑得東倒西歪。',
+  ph:{x:'小安爬到你身邊，小聲問：「明天你會來看我嗎？我是第三排左邊那棵樹喔。」\n你的手機裡，躺著那個三點的會議邀請。',
+   a:[['「會盡量喔」，然後回覆會議「出席」','小安點點頭說「好」。你看著她的背影，心裡一直在算，三點的會議能不能早點結束。'],
+      ['回覆會議「改期」，跟小安說「一定到」','你按下了「建議新時間」。小安大叫一聲撲過來，差點把你撞倒。'],
+      ['「我好想去。我去跟主管說說看，好嗎？」','你誠實地告訴小安，也誠實地寫信給主管。十分鐘後主管回：「去吧，家人重要。」'],
+      ['抱著小安，先不回答','你抱著她，沒有說話。小安在你懷裡唱完了整首歌，然後睡著了。']]}},
+ {t:'會唱歌的樹',
+  off:'週五下午兩點五十分，你看著時鐘，深吸一口氣，把電腦關上。',
+  walk:'回家的路上，小安牽著你的手，一路唱著那首樹的歌。路燈一盞一盞亮起來，像在替她打光。',
+  re:{suppress:'三點的會議提早結束了，你一路跑到學校，剛好趕上小安的最後一句歌。',boundary:'會議改到了下週一。你坐在第一排，小安在台上偷偷對你揮手。',honest:'主管說的「去吧」，讓你一整天走路都輕飄飄的。',blank:'你最後還是去了。小安在台上看見你，笑得比誰都大聲。'},
+  intro:'小安睡著了，手裡還抓著那頂紙做的樹葉帽。\n這一週，你接住了每一個人。現在，終於輪到你自己了。',
+  ev:{t:'樹葉帽裡的卡片',x:'你把樹葉帽拿起來，裡面掉出一張摺好的卡片，歪歪扭扭地寫著：「給我最愛的大人：謝謝你每天都那麼累。」',
+   a:[['把卡片收進皮夾，好好地哭一場','你哭得很安靜，但很徹底。這一週的累，好像都被這張卡片接住了。','care'],
+      ['把卡片貼在冰箱上，提醒自己也要休息','以後每次開冰箱，你都會看到它。照顧好自己，也是照顧家人的一種方式。','boundary'],
+      ['傳照片給另一半：「我們的孩子好棒」','對方回：「是你把她教得這麼好的。」你看著這句話，好久好久。','honest']]},
+  ph:{x:'家族群組裡，媽媽傳了表演的影片，大家一直按愛心。另一半私訊你：「這週辛苦了，明天你睡到自然醒，早餐我來。」',
+   a:[['回「沒關係，我早上可以」','你還是設了七點的鬧鐘。習慣不會一夜就改——但你可以慢慢來。'],
+      ['回「好，那我明天九點前不起床」','你把鬧鐘關掉了。這個週末的第一個決定，是讓自己睡飽。'],
+      ['回「謝謝你。這一週我真的好累」','對方回：「我知道。換我撐一下。」'],
+      ['回一個愛心，把手機關掉','你關掉手機，聽著小安均勻的呼吸聲，慢慢閉上眼睛。']]},
+  fin:{suppress:'這一週，你一次又一次說「我可以」。你真的很能幹——可是下一週，試著讓別人也有機會照顧你。',
+       boundary:'這一週，你把複檢排進了行事曆，把會議改了期，把夜晚分成了兩半。原來守住自己，才能守住整個家。',
+       honest:'這一週，你學會了說「我好累」、「我需要你」。家人一直都在，只是在等你開口。',
+       blank:'這一週，你偶爾讓自己什麼都不做。那些發呆的片刻，是你替自己留的一口氣。'}}
+],
+migrant:[
+ {t:'未讀的家人訊息'},
+ {t:'同鄉的聚會',
+  off:'主管又把你的報告退回來，紅筆圈了好幾個地方。同鄉群組卻在熱烈討論：「週四來吃家鄉菜吧！阿凱請客！」',
+  walk:'路邊攤飄來熟悉的香味，你停下來聞了一下，是家鄉那種炒米粉的味道。',
+  re:{suppress:'昨晚你跟爸媽說一切都好。今天媽媽傳來：「那就好，我們很放心。」你看著「放心」兩個字很久。',boundary:'昨晚你說累了明天再聊。今天媽媽主動說：「週日再打給你，好好休息。」',honest:'昨晚說了想家之後，今天媽媽寄來一張老家院子的照片：「桂花開了。」',blank:'昨晚你沒接電話。今天早上，你回撥給媽媽，聊了五分鐘。'},
+  intro:'你泡了一碗麵，坐在行李箱旁邊吃。同鄉群組一直在跳，每一則都是你熟悉的口音。',
+  ph:{x:'阿凱私訊你：「週四一定要來喔！大家都很久沒看到你了。」\n可是週四，主管要你交修改後的報告。',
+   a:[['回「好啊一定到」，打算熬夜趕報告','你答應了，然後把鬧鐘調到五點。你總是想讓每個人都不失望，除了你自己。'],
+      ['回「週四要趕報告，我週末請大家喝飲料」','阿凱說：「好！週末見！」你沒有因為拒絕而失去朋友，反而多了一個約。'],
+      ['回「我最近工作好卡，好想跟你們說說話」','阿凱直接打來：「傻瓜，週四來，報告我幫你看。」'],
+      ['已讀，先吃完這碗麵','麵有點泡軟了，但還是熱的。今晚，先餵飽自己就好。']]}},
+ {t:'家鄉寄來的箱子',
+  off:'你重新寫了報告的第三章。主管看完說：「這次好多了。」只有一句，但你在心裡反覆聽了好幾遍。',
+  walk:'郵局的取貨通知在手機上跳出來——寄件人是你媽媽。你加快了腳步。',
+  re:{suppress:'昨晚你熬到三點才睡。今天在捷運上，你靠著扶手差點睡著。',boundary:'阿凱今天傳來：「週末那家手搖飲，我已經選好了！」',honest:'阿凱今天幫你看了報告，還在旁邊寫：「你很棒，只是太急了。」',blank:'昨晚吃完麵就睡了。今天的你，精神好了一點。'},
+  intro:'紙箱上是媽媽的字跡，膠帶貼得歪歪扭扭，像她一貫的作風。\n你坐在地板上，捨不得馬上打開。',
+  ev:{t:'家鄉寄來的箱子',x:'箱子裡有一罐新的辣醬、兩包家鄉的茶葉、一條圍巾，還有一張紙條：「天冷了，別省錢。下禮拜是我生日，你忙就不用回來喔。」',
+   a:[['把圍巾圍上，馬上傳照片給媽媽','媽媽回了一長串語音：「好看好看！就知道這個顏色適合你！」你在房間裡笑出聲。','care'],
+      ['把紙條收好，打開行事曆看下週','你盯著下週五看了很久。要請假回家嗎？你在那一格畫了一個問號。','boundary'],
+      ['抱著箱子哭了一下','你把臉埋進圍巾裡，聞到了家裡洗衣精的味道。想家的時候，就讓它痛一下吧。','honest']]},
+  ph:{x:'爸爸難得傳訊息：「你媽說不用你回來，但她其實一直在問你週五有沒有空。」',
+   a:[['回「工作很忙，我寄禮物回去」','你在網路上挑了一條披肩，寄到老家。你沒說的是，你也好想回去。'],
+      ['回「我週五請假看看，晚點跟你說」','爸爸回了一個大拇指。這是他最大的熱情了。'],
+      ['回「爸，我也好想回去」','爸爸過了很久才回：「那就回來。車票錢我出。」'],
+      ['已讀，看著那句話很久','你沒有回。「一直在問」那四個字，比任何催促都更讓人想家。']]}},
+ {t:'考核',
+  off:'今天是試用期考核。你站在主管辦公室門口，手心全是汗。',
+  walk:'你在天橋上站了一會兒，看著底下的車流像一條發光的河。這座城市，你好像開始有一點點認識它了。',
+  re:{suppress:'寄回家的披肩，媽媽今天收到了，打來說了半個小時的「太浪費了」。',boundary:'人資回信說：週五可以請假。你看著那封信，手有點抖。',honest:'爸爸今天傳來一張車票截圖：「我先幫你訂了，不能退喔。」',blank:'爸爸今天又傳了一句：「不回也沒關係，你媽懂。」'},
+  intro:'考核結束了。你回到房間，第一件事是把那張回家的車票存根，從書桌角落拿起來看了一下。',
+  ph:{x:'主管的訊息：「考核通過了，恭喜轉正。下個月開始，你負責新的專案。」\n接著是阿凱：「怎樣怎樣？過了沒？」',
+   a:[['只回主管「謝謝，我會更努力」','你很有禮貌地回了主管，卻忘了回阿凱。這份喜悅，你一個人安靜地收著。'],
+      ['回阿凱「過了！週末我請客」','阿凱回了一個放鞭炮的貼圖。好消息，就是要有人一起放鞭炮。'],
+      ['打給爸媽：「我轉正了！」','電話那頭，媽媽的聲音大到你得把手機拿遠一點：「我就知道！我就知道！」'],
+      ['把手機放下，一個人坐一會兒','你沒有馬上告訴任何人，只是在窗邊坐了一會兒。這份喜悅，先讓它只屬於你。']]}},
+ {t:'媽媽的生日',
+  off:'週五下午，你把工作交接好，第一次在這座城市準時下班。',
+  walk:'你在路口的蛋糕店前停下。櫥窗裡的草莓蛋糕，跟小時候媽媽買給你的那個好像。',
+  re:{suppress:'昨晚你只回了主管。今天早上，你終於傳給阿凱：「過了。」他回了二十個驚嘆號。',boundary:'阿凱已經在群組宣布：「週末有人要請客！」大家都在起鬨。',honest:'昨晚的電話，媽媽說了十次「我就知道」。你數過。',blank:'昨晚你一個人消化了好消息。今天醒來，你決定把它說給一個人聽。'},
+  intro:'今天是媽媽的生日。房間裡的行李箱還立在那裡，好像一直在等你決定，什麼時候要出發。',
+  ev:{t:'生日視訊',x:'視訊接通了。螢幕裡，家人圍著一個小蛋糕，媽媽戴著你寄的披肩（或是那條舊圍巾），笑著說：「你也在就好了。」',
+   a:[['在螢幕這頭點一根蠟燭，一起唱生日快樂','你們隔著螢幕一起吹蠟燭。燭光很小，但這一刻，你們在同一個房間裡。','care'],
+      ['說：「下個月連假，我一定回去。」','媽媽愣了一下，然後笑著擦眼角：「好，我把你的房間整理好。」','boundary'],
+      ['說：「媽，謝謝你。我在這裡過得還不錯，但我好想你。」','螢幕那頭安靜了好幾秒。爸爸把鏡頭轉開了，你聽見媽媽在吸鼻子。','honest']]},
+  ph:{x:'視訊結束後，阿凱傳來：「明天出來吃家鄉菜，慶祝你轉正，也慶祝你媽生日！」',
+   a:[['回「不用特地啦，太麻煩了」','阿凱說：「不麻煩，我們就是想。」你被拒絕了你的拒絕，有點想笑。'],
+      ['回「好，明天中午，我請客」','你把錢包裡的錢數了一下，剛剛好。這個城市，開始有了你的固定班底。'],
+      ['回「謝謝你，在這裡有你們真好」','阿凱回：「說什麼啊，我們不就是彼此在這裡的家人嗎。」'],
+      ['回一個貼圖，躺上床','你回了一個笑臉。今晚，你想一個人安靜地想念一下家。']]},
+  fin:{suppress:'這一週，你報喜不報憂，把辛苦都藏起來。你很勇敢——但下一次，讓家人和朋友也分擔一點吧。',
+       boundary:'這一週，你學會了替自己排時間：請假、改約、說「下個月我回去」。在異鄉站穩，原來是從照顧好自己開始。',
+       honest:'這一週，你說出了想家，也說出了喜悅。那些話飛過很遠的距離，都被好好地接住了。',
+       blank:'這一週，你常常一個人安靜地消化一切。那些獨處的時刻，讓你在這座城市裡慢慢長出了根。'}}
+]
+};
+const SKEY='cityGlimmer.story.v1';
+function prog(){try{return JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){return{}}}
+function progOf(id){const p=prog()[id];return p&&p.day>=1?p:{day:1,ph:[],ev:[]}}
+function saveProg(id,v){try{const p=prog();p[id]=v;localStorage.setItem(SKEY,JSON.stringify(p))}catch(e){}}
+const D=()=>STORY[S.id][S.day-1]||STORY[S.id][0];
+function weekTone(ph){const c={};if(!ph.some(Boolean))return 'blank';ph.forEach(t=>{if(t)c[t]=(c[t]||0)+1});let best='honest',bv=-1;for(const k of ['honest','boundary','blank','suppress'])if((c[k]||0)>bv){bv=c[k]||0;best=k}return best}
+
 /* ================= 狀態 ================= */
-const S={id:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20};
+const S={id:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20,scene:'title',fade:0,fadeT:0,ptime:'18:42'};
 const hh=()=>20+(4-S.ap);
-function newNight(id){Object.assign(S,{id,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false});buildHS();hud();
-  show(ID[id].name+'・'+ID[id].sub,ID[id].intro+'\n\n房間裡有幾樣東西正微微發著光。想先做什麼都可以，床鋪也隨時可以讓今晚提早結束。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);}
+function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,scene:'room',fadeT:0});document.body.classList.remove('pro');buildHS();hud();
+  const C=D(),pv=progOf(id).ph[S.day-2],re=S.day>1&&C.re&&C.re[pv]?C.re[pv]+'\n\n':'';if(S.day>1&&!C.ev)S.evDone=true;
+  show(`第${S.day}夜・${DAYS[S.day-1]}《${C.t}》`,(S.day>1?re+C.intro:ID[id].intro)+'\n\n房間裡有幾樣東西正微微發著光。想先做什麼都可以，床鋪也隨時可以讓今晚提早結束。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);}
 function spend(kind,tag,w,frag){S.ap--;S.log.push({kind,tag,w:w||1,frag});hud();}
 
 /* ================= 音效（Web Audio，觸控解鎖） ================= */
@@ -292,113 +527,349 @@ const SND={ac:null,mode:0,
   set(m){this.mode=m;this.unlock();if(!this.ac)return;const t=this.ac.currentTime;this.gR.gain.setTargetAtTime(m===1?.32:0,t,.6);this.gN.gain.setTargetAtTime(m===2?.55:0,t,.8);
     if(m===1)S.rain=true;$('#snd').textContent='環境音：'+['關閉','城市微雨','深夜白噪音'][m];},
   tone(f,v,d){if(!this.ac||this.ac.state!=='running')return;const t=this.ac.currentTime,o=this.ac.createOscillator(),g=this.ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+.05)},
-  blip(){this.tone(pick([523,587,659,784]),.05,.6)}
+  blip(){this.tone(pick([523,587,659,784]),.05,.6)},
+  ping(){this.tone(pick([1175,1319,1568]),.025,.22)},
+  key(){this.tone(1800+Math.random()*900,.006,.03)},
+  clack(){this.tone(92,.07,.16);setTimeout(()=>this.tone(84,.06,.16),130)},
+  step(){this.tone(150+Math.random()*40,.02,.07)}
 };
 const unlockOnce=()=>SND.unlock();
 ['pointerdown','touchend','keydown'].forEach(e=>document.addEventListener(e,unlockOnce,{capture:true,passive:true}));
 setInterval(()=>{if(SND.mode===2&&Math.random()<.5)SND.tone(pick([392,440,523,587,659])/2,.035,3.2)},6500);
 
-/* ================= 房間繪圖（Canvas） ================= */
-const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),hsBox=$('#hs');
-const L={s:1,ox:0,oy:0,W:0,H:0};let dpr=1;
+/* ================= 像素繪圖引擎（低解析離屏畫布 → 最近鄰整數放大） ================= */
+const cv=$('#cv'),out=cv.getContext('2d'),stage=$('#stage'),hsBox=$('#hs');
+const low=document.createElement('canvas');const ctx=low.getContext('2d');
+const L={s:1,ox:0,oy:0,W:0,H:0,P:4,RX:0,RY:0,LW:250,LH:175};let dpr=1;
+const V={x0:0,y0:0,x1:250,y1:175};let VIG=null;
+const BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+const hexOf=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mixH=(a,b,t)=>{const A=hx(a),B=hx(b);return hexOf(A.map((v,i)=>v+(B[i]-v)*t))};
+const dk=(c,k=.3)=>mixH(c,'#000000',k),lt=(c,k=.15)=>mixH(c,'#ffffff',k);
+const ramp=(a,b,n)=>Array.from({length:n},(_,i)=>mixH(a,b,i/(n-1)));
+const hash=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function box(x,y,w,h,c){R(x,y,w,h,c);R(x,y,w,1,lt(c));R(x,y+h-1,w,1,dk(c,.25));R(x+w-1,y+1,1,h-1,dk(c,.18))}
+function circ(cx,cy,r,c){for(let dy=-r;dy<=r;dy++){const w=Math.round(Math.sqrt(r*r-dy*dy));R(cx-w,cy+dy,w*2+1,1,c)}}
+function ell(cx,cy,rx,ry,c){for(let dy=-ry;dy<=ry;dy++){const w=Math.round(rx*Math.sqrt(1-dy*dy/(ry*ry)));R(cx-w,cy+dy,w*2+1,1,c)}}
+function ln(x0,y0,x1,y1,c){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);ctx.fillStyle=c;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+  for(let n=0;n<400;n++){ctx.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+const DG={'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001001001001','8':'111101111101111','9':'111101111001111',':':'000010000010000'};
+function ptxt(s,x,y,c){for(const ch of s){const g=DG[ch];if(g)for(let i=0;i<15;i++)if(g[i]==='1')R(x+i%3,y+(i/3|0),1,1,c);x+=ch===':'?3:4}}
+/* 抖色漸層與像素光暈都快取成小畫布，每幀只需 drawImage */
+const GC=new Map(),LC=new Map();
+function dgrad(w,h,cols){w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));const k=w+'x'+h+cols.join();let c=GC.get(k);if(c)return c;if(GC.size>160)GC.clear();
+  c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),d=im.data,A=cols.map(hx),n=A.length-1;
+  for(let y=0;y<h;y++){const u=y/(h-1||1)*n,b=Math.min(n-1,Math.floor(u)),f=u-b;for(let x=0;x<w;x++){const C=f>BY[(y&3)*4+(x&3)]?A[b+1]:A[b],i=(y*w+x)*4;d[i]=C[0];d[i+1]=C[1];d[i+2]=C[2];d[i+3]=255}}
+  g.putImageData(im,0,0);GC.set(k,c);return c}
+function lspr(r,col){const k=r+col;let c=LC.get(k);if(c)return c;c=document.createElement('canvas');c.width=c.height=r*2;const g=c.getContext('2d'),im=g.createImageData(r*2,r*2),d=im.data,C=hx(col);
+  for(let y=0;y<r*2;y++)for(let x=0;x<r*2;x++){const q=Math.hypot(x-r+.5,y-r+.5)/r;if(q>=1)continue;const l=Math.floor(Math.pow(1-q,1.4)*4+BY[(y&3)*4+(x&3)])/4;if(l<=0)continue;const i=(y*r*2+x)*4;d[i]=C[0];d[i+1]=C[1];d[i+2]=C[2];d[i+3]=Math.min(255,l*255)}
+  g.putImageData(im,0,0);LC.set(k,c);return c}
+function light(x,y,r,col,a,sy=1){if(a<=.005)return;r=Math.max(2,Math.round(r));ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,a);ctx.drawImage(lspr(r,col),Math.round(x-r),Math.round(y-r*sy),r*2,Math.max(1,Math.round(r*2*sy)));ctx.restore()}
+
+/* ---- 像素小人：側面（可走路、坐、打字、滑手機、撐傘）與正面 ---- */
+function person(x,y,o){
+  const d=o.dir||1,f=(((o.f||0)%4)+4)%4,P=(rx,ry,w,h,c)=>R(d>0?x+rx:x-rx-w+1,y+ry,w,h,c);
+  const sk=o.skin||'#e8b896',hr=o.hair||'#2a2030',co=o.coat||'#55607a',cd=dk(co,.28),pa=o.pants||'#2b2a3a',sh='#1a1620',b=o.walk&&(f%2)?-1:0;
+  if(o.sit){P(-2,-8,8,3,pa);P(4,-5,2,4,dk(pa,.1));P(4,-1,3,1,sh)}
+  else{const st=o.walk?[[-3,2],[-1,0],[2,-3],[0,-1]][f%4]:[-1,1];P(st[0],-8,2,7,dk(pa,.25));P(st[0],-1,3,1,sh);P(st[1],-8,2,7,pa);P(st[1],-1,3,1,sh)}
+  if(o.bag){P(-5,-13+b,2,6,o.bag);P(-4,-17+b,1,4,dk(o.bag,.2))}
+  P(-3,-17+b,7,9,co);P(-3,-17+b,7,1,lt(co,.12));P(-3,-9+b,7,1,dk(co,.15));P(2,-17+b,1,2,'#e8e2da');
+  P(-2,-23+b,6,6,sk);P(-3,-24+b,7,2,hr);P(-3,-22+b,2,4,hr);if(o.long)P(-3,-18+b,2,3,hr);
+  P(2,-21+b,1,1,'#3a2a30');P(4,-20+b,1,1,dk(sk,.12));
+  if(o.type){P(1,-13,5,2,cd);P(6+(f%2),-13,1,2,sk)}
+  else if(o.ph){P(1,-14+b,2,3,cd);P(3,-15+b,2,2,sk);P(4,-17+b,1,3,'#9fd8ff');light(d>0?x+4:x-4,y-19+b,7,'#6fb0ff',.3)}
+  else if(o.hold){P(1,-25+b,2,9,cd);P(1,-27+b,2,2,sk)}
+  else{const sw=o.walk?[1,0,-1,0][f%4]:0;P(sw,-15+b,2,7,cd);P(sw,-8+b,2,1,sk)}
+  if(o.umb){const cx=x+(d>0?1:-1);for(let i=0;i<4;i++)R(cx-3-i*2,y-31+i+b,7+i*4,1,i===3?dk(o.umb,.25):o.umb);R(cx,y-27+b,1,12,'#3a3440')}
+}
+function personF(x,y,o){
+  const sk=o.skin||'#e8b896',hr=o.hair||'#2a2030',co=o.coat||'#55607a',cd=dk(co,.25),pa=o.pants||'#2b2a3a',sh='#1a1620',hip=y-8;
+  if(o.sit){R(x-4,hip,8,3,pa);R(x-3,hip+3,2,4,dk(pa,.12));R(x+1,hip+3,2,4,dk(pa,.12));R(x-4,y-1,3,1,sh);R(x+1,y-1,3,1,sh)}
+  else{R(x-3,hip,2,7,pa);R(x+1,hip,2,7,pa);R(x-3,y-1,2,1,sh);R(x+1,y-1,2,1,sh)}
+  R(x-4,hip-9,8,9,co);R(x-4,hip-9,8,1,lt(co,.12));R(x-1,hip-9,2,2,'#e8e2da');
+  const hy=hip-15+(o.down?1:0),h0=x-3+(o.tilt||0);
+  R(h0,hy,6,6,sk);R(h0,hy-1,6,2,hr);R(h0,hy+1,1,3,hr);R(h0+5,hy+1,1,3,hr);if(o.long){R(h0,hy+4,1,3,hr);R(h0+5,hy+4,1,3,hr)}
+  const ey=o.down?hy+4:hy+3,ec=o.sleep?dk(sk,.35):'#3a2a30';R(h0+1,ey,1,1,ec);R(h0+4,ey,1,1,ec);
+  if(o.ph){R(x-4,hip-5,2,4,cd);R(x+2,hip-5,2,4,cd);R(x-2,hip-5,4,2,sk);R(x-1,hip-7,2,3,'#9fd8ff');light(x,hy+3,8,'#6fb0ff',.32)}
+  else{R(x-5,hip-8,1,7,cd);R(x+4,hip-8,1,7,cd)}
+  if(o.up){R(x+3,hip-18,2,10,cd);R(x+3,hip-19,2,1,sk)}
+}
+const PL={renter:{coat:'#c98f84',hair:'#2a2030',bag:'#6b4a3a'},couple:{coat:'#8fa7c9',hair:'#3a2420',long:1,bag:'#4a3a52'},family:{coat:'#d4a373',hair:'#2a1e20',bag:'#7a5a4a',pants:'#3a3446'},migrant:{coat:'#93b8a4',hair:'#1e1a22',bag:'#c77b5a'}};
+const me=()=>PL[S.id||'renter'];
+
+/* ================= 場景一：房間 ================= */
 const VIS={renter:{wall:'#5c4662',floor:'#4b3539',bed:1,bl:'#c98f84'},couple:{wall:'#4d4a6c',floor:'#3f3646',bed:2,bl:'#8fa7c9'},family:{wall:'#604d57',floor:'#4c3b37',bed:2,bl:'#d4a373'},migrant:{wall:'#455170',floor:'#383a4a',bed:1,bl:'#93b8a4'}};
 const BLD=[],STARS=[],RAIN=[],DUST=[];
-(function gen(){for(const far of [true,false]){let bx=392;while(bx<648){const bw=far?18+rng()*24:26+rng()*34,bh=far?95+rng()*110:40+rng()*95,win=[];
-    for(let y=8;y<bh-6;y+=11)for(let x=4;x<bw-5;x+=8)win.push({x,y,r:rng(),f:rng()});BLD.push({x:bx,w:bw,h:bh,far,win});bx+=bw+(far?2:4)}}
-  for(let i=0;i<28;i++)STARS.push({x:400+rng()*240,y:62+rng()*90,p:rng()*6});
-  for(let i=0;i<80;i++)RAIN.push({x:400+rng()*290,y:40+rng()*260,v:.35+rng()*.25});
-  for(let i=0;i<46;i++)DUST.push({x:rng()*1000,y:260+rng()*420,v:.004+rng()*.01,p:rng()*6})})();
-function rr(x,y,w,h,r,f){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fillStyle=f;ctx.fill()}
-function glow(x,y,r,col,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
+(function gen(){for(const far of [1,0]){let bx=98;while(bx<162){const bw=far?5+rng()*6|0:7+rng()*9|0,bh=far?24+rng()*28|0:10+rng()*24|0,win=[];
+    for(let y=2;y<bh-1;y+=3)for(let x=1;x<bw-1;x+=2)win.push({x,y,r:rng()});BLD.push({x:bx,w:bw,h:bh,far,win});bx+=bw+1}}
+  for(let i=0;i<22;i++)STARS.push({x:101+rng()*58|0,y:17+rng()*22|0,p:rng()*6});
+  for(let i=0;i<40;i++)RAIN.push({x:100+rng()*72,y:15+rng()*57,v:.06+rng()*.04});
+  for(let i=0;i<40;i++)DUST.push({x:rng()*250,y:65+rng()*105,v:.001+rng()*.0025,p:rng()*6})})();
 function bedBox(){const v=VIS[S.id||'renter'];return v.bed===1?{x:770,w:210}:{x:690,w:290}}
 const HS=[{k:'desk',l:'書桌・筆電',p:()=>[136,470]},{k:'kitchen',l:'廚房・餐桌',p:()=>[235,292]},{k:'phone',l:'沙發・手機',p:()=>[480,560]},{k:'window',l:'窗邊・收音機',p:()=>[520,178]},{k:'bed',l:'床鋪',p:()=>{const b=bedBox();return[b.x+b.w/2,470]}}];
 
-function drawWindow(t,n){
-  const x=400,y=60,w=240,h=230;
+function drawWin(t,nq){
+  const x=100,y=15,w=60,h=57,rain=SND.mode===1;
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-  const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,mix('#2b2e68','#0a0c25',n));g.addColorStop(1,mix('#80507f','#2c2147',n));ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
-  for(const s of STARS){ctx.globalAlpha=(.25+.75*n)*(.5+.5*Math.sin(t*.0015+s.p));ctx.fillStyle='#fff';ctx.fillRect(s.x,s.y,1.6,1.6)}ctx.globalAlpha=1;
-  if(SND.mode!==1){glow(596,96,46,'255,236,200',.35);rr(584,84,24,24,12,'#fff2d8')}
-  for(const b of BLD){const top=y+h-b.h;ctx.fillStyle=b.far?mix('#3d3564','#1b1838',n):mix('#241e40','#100d23',n);ctx.fillRect(b.x,top,b.w,b.h);
-    for(const q of b.win)if(q.r>.18+n*.62){ctx.fillStyle=b.far?'rgba(255,210,150,.5)':`rgba(255,${200+q.f*40|0},150,.88)`;ctx.fillRect(b.x+q.x,top+q.y,3,4)}}
-  if(SND.mode===1){ctx.fillStyle='rgba(70,80,120,.28)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='rgba(205,220,255,.5)';ctx.lineWidth=1;ctx.beginPath();for(const d of RAIN){ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+3,d.y-13)}ctx.stroke();
-    for(let i=0;i<14;i++){const dx=410+(i*53%220),dy=80+(i*71%190);rr(dx,dy,3,4.5,2,'rgba(220,230,255,.55)')}}
+  ctx.drawImage(dgrad(w,h,ramp(mixH('#2b2e68','#0a0c25',nq),mixH('#80507f','#2c2147',nq),5)),x,y);
+  for(const s of STARS){const a=(.25+.7*nq)*(.5+.5*Math.sin(t*.0015+s.p));if(a>.3)R(s.x,s.y,1,1,`rgba(255,250,235,${a.toFixed(2)})`)}
+  if(!rain){light(149,24,12,'#ffe6c0',.3);circ(149,24,4,'#fff2d8');R(147,23,1,1,'#ead8b8');R(150,26,2,1,'#ead8b8')}
+  for(const b of BLD){const top=y+h-b.h,c=b.far?mixH('#3d3564','#1b1838',nq):mixH('#241e40','#100d23',nq);R(b.x,top,b.w,b.h,c);R(b.x,top,b.w,1,lt(c,.08));
+    for(const q of b.win)if(q.r>.2+nq*.55)R(b.x+q.x,top+q.y,1,1,b.far?'#b88a78':(q.r>.85?'#ffe0a8':'#ffc888'))}
+  if(rain){R(x,y,w,h,'rgba(70,80,120,.25)');for(const d of RAIN){R(d.x,d.y,1,1,'rgba(210,225,255,.6)');R(d.x+1,d.y-1,1,1,'rgba(210,225,255,.35)');R(d.x+1,d.y-2,1,1,'rgba(210,225,255,.2)')}
+    for(let i=0;i<9;i++)R(102+(i*13%56),18+(i*17%50),1,2,'rgba(220,230,255,.55)')}
   ctx.restore();
-  ctx.strokeStyle=mix('#e3cdb8','#8c7b78',n*.6);ctx.lineWidth=9;ctx.strokeRect(x,y,w,h);ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w/2,y+h);ctx.moveTo(x,y+h*.42);ctx.lineTo(x+w,y+h*.42);ctx.stroke();
-  rr(386,288,268,12,3,mix('#e3cdb8','#8c7b78',n*.6));
-  for(const cx of [356,644]){const cg=ctx.createLinearGradient(cx,0,cx+40,0);cg.addColorStop(0,'#b0707a');cg.addColorStop(.5,'#d99a98');cg.addColorStop(1,'#9c5e6c');rr(cx,44,40,268,8,cg)}
-  rr(340,40,340,8,4,'#6b4a52');
-  rr(574,264,62,26,6,'#c46f5a');rr(580,270,22,14,4,'#5a2e2e');glow(618,277,16,'159,227,208',.6+.2*Math.sin(t*.003));rr(612,272,12,10,3,'#bff3e2');
-  ctx.strokeStyle='#5a3a3a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(630,264);ctx.lineTo(650,232);ctx.stroke();
+  const fc=mixH('#e3cdb8','#8c7b78',nq*.6);
+  R(x-2,y-2,w+4,2,fc);R(x-2,y+h,w+4,2,dk(fc,.1));R(x-2,y,2,h,fc);R(x+w,y,2,h,dk(fc,.1));R(x+29,y,2,h,fc);R(x,y+23,w,2,fc);R(x,y,w,1,'rgba(0,0,0,.25)');
+  box(96,72,68,3,fc);R(96,75,68,1,'rgba(0,0,0,.25)');
+  for(const cx of [88,162]){R(cx,11,10,67,'#b0707a');R(cx+2,11,1,67,'#d99a98');R(cx+5,11,1,67,'#c98a8c');R(cx+7,11,1,67,'#8f5262');R(cx,76,10,2,'#9c5e6c')}
+  R(85,9,90,2,'#6b4a52');R(84,8,2,4,'#8a6a60');R(174,8,2,4,'#8a6a60');
+  box(143,66,16,6,'#c46f5a');R(145,67,6,4,'#5a2e2e');for(let i=0;i<3;i++)R(146+i*2,68,1,2,'#7a4a44');R(153,67,4,3,'#bff3e2');light(155,68,7,'#9fe3d0',.45+.2*Math.sin(t*.003));ln(157,66,162,58,'#5a3a3a');R(162,57,1,1,'#e0c0a0');
 }
 function drawRoom(t){
-  const id=S.id||'renter',v=VIS[id],n=S.night,bb=bedBox();
-  drawWindow(t,n);
+  const id=S.id||'renter',v=VIS[id],nq=Math.round(S.night*6)/6,bb=bedBox(),bx=Math.round(bb.x/4),bw=Math.round(bb.w/4),W=V.x1-V.x0;
+  // 牆：抖色漸層＋壁紙直紋
+  ctx.drawImage(dgrad(W,118-V.y0,ramp(mixH(v.wall,'#17121f',.35+nq*.45),mixH(v.wall,'#17121f',nq*.4),5)),V.x0,V.y0);
+  const ws=mixH(v.wall,'#000000',.22+nq*.2),wl=mixH(v.wall,'#ffffff',.06);
+  for(let x=Math.floor(V.x0/10)*10;x<V.x1;x+=10){R(x,V.y0,1,113-V.y0,ws);for(let y=6;y<110;y+=12)R(x+5,y,1,1,wl)}
+  R(V.x0,112,W,6,mixH(v.wall,'#2a1e24',.5));R(V.x0,112,W,1,lt(v.wall,.12));
+  // 木地板
+  const fc=mixH(v.floor,'#1a1318',nq*.45),fd=dk(fc,.3),fl=lt(fc,.06);
+  R(V.x0,118,W,V.y1-118,fc);
+  for(let y=118,r=0;y<V.y1;y+=6,r++){R(V.x0,y,W,1,fd);R(V.x0,y+1,W,1,fl);for(let x=Math.floor(V.x0/30)*30+(r%2)*15;x<V.x1;x+=30)R(x,y+1,1,5,fd)}
+  drawWin(t,nq);
   // 時鐘
-  rr(276,96,52,52,26,'#f3e6d8');ctx.strokeStyle='#6b4a52';ctx.lineWidth=3;ctx.stroke();
-  const ha=((S.clk%12)/12)*Math.PI*2-Math.PI/2,ma=((S.clk%1))*Math.PI*2-Math.PI/2;
-  ctx.lineCap='round';ctx.beginPath();ctx.moveTo(302,122);ctx.lineTo(302+Math.cos(ha)*12,122+Math.sin(ha)*12);ctx.moveTo(302,122);ctx.lineTo(302+Math.cos(ma)*19,122+Math.sin(ma)*19);ctx.stroke();
-  // 牆上掛畫
-  if(id==='family'){rr(730,210,96,74,4,'#fffaf0');rr(744,226,22,22,11,'#f3b54a');ctx.strokeStyle='#e06a5a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(740,276);ctx.lineTo(770,250);ctx.lineTo(800,276);ctx.stroke();rr(790,236,24,30,3,'#7fb0d8')}
-  else if(id==='couple'){rr(745,200,110,80,4,'#e9d7c6');rr(753,208,94,64,2,'#7f84ad');rr(780,232,16,26,8,'#f1c9b0');rr(804,232,16,26,8,'#f1c9b0')}
-  else{rr(745,200,120,80,4,'#e9d7c6');rr(753,208,104,64,2,'#3d4a6b');ctx.fillStyle='#8fb3a6';ctx.beginPath();ctx.moveTo(753,272);ctx.lineTo(790,226);ctx.lineTo(820,256);ctx.lineTo(840,238);ctx.lineTo(857,272);ctx.fill()}
+  circ(75,30,7,'#6b4a52');circ(75,30,6,'#f3e6d8');for(const [a,b] of [[75,24],[75,36],[69,30],[81,30]])R(a,b,1,1,'#6b4a52');
+  const ha=((S.clk%12)/12)*Math.PI*2-Math.PI/2,ma=(S.clk%1)*Math.PI*2-Math.PI/2;
+  ln(75,30,75+Math.cos(ha)*3,30+Math.sin(ha)*3,'#3a2a30');ln(75,30,75+Math.cos(ma)*5,30+Math.sin(ma)*5,'#3a2a30');
+  // 掛畫
+  if(id==='family'){box(184,52,26,19,'#fffaf0');circ(190,57,3,'#f3b54a');ln(186,69,193,62,'#e06a5a');ln(193,62,200,69,'#e06a5a');R(199,59,7,9,'#7fb0d8');R(201,61,3,3,'#fffaf0')}
+  else if(id==='couple'){box(186,50,28,20,'#e9d7c6');R(188,52,24,16,'#7f84ad');R(194,57,4,9,'#f1c9b0');R(194,56,4,2,'#3a2a30');R(201,57,4,9,'#f1c9b0');R(201,56,4,2,'#6a4030');R(199,61,1,1,'#e06a7a')}
+  else{box(186,50,30,20,'#e9d7c6');R(188,52,26,16,'#3d4a6b');R(209,54,2,2,'#f3e6c0');for(let i=0;i<10;i++)R(197-i,57+i,2*i+1,1,'#8fb3a6');for(let i=0;i<7;i++)R(207-i,61+i,2*i+1,1,'#7aa192');R(188,67,26,1,'#6a8a7e')}
   // 廚房
-  rr(140,222,190,8,3,'#8a6a5c');rr(156,196,22,26,4,'#b9d0b0');rr(190,200,18,22,4,'#e8d4b8');rr(220,192,26,30,4,'#d79a7f');ctx.fillStyle='#6fa27c';ctx.beginPath();ctx.arc(167,190,12,0,7);ctx.fill();
-  rr(134,342,202,138,6,mix('#7a5f66','#4b3a42',n));ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(235,352);ctx.lineTo(235,470);ctx.stroke();rr(222,400,6,20,3,'#d8c2a8');rr(242,400,6,20,3,'#d8c2a8');
-  rr(128,330,214,14,4,'#e2cbb0');
-  rr(150,296,40,34,10,'#c9ccd6');rr(160,288,20,10,4,'#9aa0b0');ctx.strokeStyle='#9aa0b0';ctx.lineWidth=4;ctx.beginPath();ctx.arc(192,310,10,-1.2,1.2);ctx.stroke();
-  const mugs=id==='couple'?[[236,'#f0a98a'],[262,'#8fa7c9']]:[[244,'#f0a98a']];
-  for(const [mx,mc] of mugs){rr(mx,310,20,22,4,mc);ctx.strokeStyle=mc;ctx.lineWidth=3;ctx.beginPath();ctx.arc(mx+21,320,5,-1.3,1.3);ctx.stroke()}
-  if(S.tea){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;for(let i=0;i<2;i++){ctx.beginPath();for(let k=0;k<20;k++){const yy=306-k*2.2,xx=250+i*6+Math.sin(t*.003+k*.5+i)*3;k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke()}}
-  if(id==='family'){rr(290,312,34,20,3,'#f4f1e8');rr(296,318,22,3,1,'#c4a6a0');rr(300,300,30,30,4,'#cfe3d3');rr(306,306,18,6,2,'#6aa37f')}
-  // 書桌
-  rr(20,520,242,14,4,'#a87f62');rr(30,534,12,150,3,'#7d5a46');rr(240,534,12,150,3,'#7d5a46');rr(150,540,86,40,4,'#94705a');
-  const lapG=S.id?.85:.7;glow(136,486,110,'170,200,255',.18*lapG);
-  ctx.fillStyle='#4a4f5e';ctx.beginPath();ctx.moveTo(84,514);ctx.lineTo(192,514);ctx.lineTo(200,522);ctx.lineTo(76,522);ctx.fill();
-  rr(90,450,96,64,4,'#3a3e4c');rr(95,455,86,54,2,`rgba(190,215,255,${lapG})`);ctx.fillStyle='rgba(60,70,110,.45)';for(let i=0;i<4;i++)ctx.fillRect(102,463+i*10,(i%2?44:64),3);
-  ctx.strokeStyle='#5c4a44';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(234,516);ctx.lineTo(226,450);ctx.lineTo(208,432);ctx.stroke();rr(222,512,26,8,3,'#5c4a44');
-  ctx.fillStyle='#e8b67c';ctx.beginPath();ctx.moveTo(196,418);ctx.lineTo(226,430);ctx.lineTo(206,452);ctx.closePath();ctx.fill();
-  if(id==='migrant'){ctx.save();ctx.translate(48,508);ctx.rotate(-.12);rr(0,0,34,14,2,'#f1d38a');ctx.fillStyle='#b6763a';ctx.fillRect(4,4,18,2);ctx.restore();rr(32,470,30,38,3,'#d8c2a8');rr(36,474,22,28,2,'#8aa9c4')}
-  if(id==='renter'){rr(268,606,46,62,6,'#d8b98c');rr(276,596,30,14,4,'#c9a676');ctx.fillStyle='#b08a5c';ctx.fillRect(276,620,30,4)}
-  // 地毯＋沙發
-  ctx.fillStyle=mix('#7a5670','#4e3949',n);ctx.beginPath();ctx.ellipse(482,654,200,30,0,0,7);ctx.fill();
-  const sc=mix('#8f6a86','#5b4558',n);
-  rr(346,500,272,74,24,sc);rr(330,530,44,92,18,mix('#7f5d77','#4f3c4c',n));rr(590,530,44,92,18,mix('#7f5d77','#4f3c4c',n));rr(354,566,256,48,14,mix('#a07a95','#654d61',n));
-  rr(370,512,58,50,16,'#e1a882');rr(548,516,46,44,14,'#9fc7c0');rr(360,612,8,24,2,'#5a3e3e');rr(596,612,8,24,2,'#5a3e3e');
-  const unread=S.id&&!S.phoneDone;rr(466,566,30,15,4,'#2b2b38');rr(468,568,26,11,3,unread?'#bff3e2':'#6b7a86');if(unread)glow(481,573,30,'159,227,208',.35+.25*Math.sin(t*.005));
+  R(34,55,48,2,'#8a6a5c');R(34,57,48,1,'rgba(0,0,0,.3)');
+  box(38,49,5,6,'#b9d0b0');R(38,48,5,1,'#8a9a80');box(46,50,4,5,'#e8d4b8');box(54,48,6,7,'#d79a7f');R(55,47,4,1,'#a86a5a');
+  box(70,51,6,4,'#c47a5a');R(72,46,1,5,'#5e8f68');R(69,47,3,2,'#6fa27c');R(73,45,3,2,'#7fb48a');R(70,43,2,2,'#6fa27c');
+  const cab=mixH('#7a5f66','#4b3a42',nq);box(33,85,51,33,cab);R(58,86,1,31,dk(cab,.3));R(55,98,1,5,'#d8c2a8');R(61,98,1,5,'#d8c2a8');R(33,117,51,1,dk(cab,.4));
+  box(32,82,54,4,'#e2cbb0');
+  box(37,74,10,8,'#c9ccd6');R(40,72,4,2,'#9aa0b0');R(47,76,2,1,'#9aa0b0');R(48,77,1,3,'#9aa0b0');
+  const mugs=id==='couple'?[[59,'#f0a98a'],[66,'#8fa7c9']]:[[61,'#f0a98a']];
+  for(const [mx,mc] of mugs){box(mx,77,5,5,mc);R(mx+5,78,1,3,mc)}
+  if(S.tea)for(let k=0;k<7;k++)R(62+Math.round(Math.sin(t*.003+k*.7)*1.2),75-k,1,1,`rgba(255,255,255,${(.45-k*.055).toFixed(2)})`);
+  if(id==='family'){box(72,78,9,4,'#f4f1e8');R(73,79,6,1,'#c4a6a0');box(75,75,7,3,'#cfe3d3')}
+  // 書桌、筆電、檯燈
+  box(5,129,62,3,'#a87f62');R(5,132,62,1,'#6d4f3e');R(8,133,3,40,'#7d5a46');R(61,133,3,40,'#7d5a46');box(38,133,21,10,'#94705a');R(47,137,3,1,'#d8c2a8');
+  R(19,127,31,2,'#4a4f5e');R(18,128,33,1,'#3a3e4c');box(22,111,25,16,'#3a3e4c');R(23,112,23,14,S.id?'#bed7ff':'#9fb6dc');
+  for(let i=0;i<4;i++)R(25,114+i*3,i%2?10:15,1,'#6a7cb0');if(S.id&&!S.ended&&Math.floor(t/530)%2)R(36,123,1,2,'#3a4a80');
+  R(53,127,9,2,'#5c4a44');ln(57,127,55,113,'#5c4a44');ln(55,113,51,109,'#5c4a44');
+  for(let i=0;i<6;i++)R(47-i,103+i,5+2*i,1,i<2?'#f3c890':'#e8b67c');R(41,109,17,1,'#c9955c');R(48,110,3,1,'#fff6d8');
+  if(id==='migrant'){box(9,125,10,4,'#f1d38a');R(11,126,5,1,'#b6763a');box(8,116,8,10,'#d8c2a8');R(9,117,6,7,'#8aa9c4');R(11,120,2,3,'#f1c9b0')}
+  if(id==='renter'){box(67,151,12,16,'#d8b98c');box(69,148,8,4,'#c9a676');R(69,156,8,1,'#b08a5c')}
+  // 地毯、沙發、手機
+  ell(120,163,50,7,mixH('#7a5670','#4e3949',nq));ell(120,163,44,5,mixH('#8a6680','#5a4356',nq));ell(120,163,38,4,mixH('#7a5670','#4e3949',nq));
+  const sc=mixH('#8f6a86','#5b4558',nq),ac=mixH('#7f5d77','#4f3c4c',nq);
+  box(87,125,68,19,sc);R(89,127,64,1,lt(sc,.1));box(83,132,11,23,ac);box(148,132,11,23,ac);box(89,141,63,12,mixH('#a07a95','#654d61',nq));R(120,142,1,10,dk(sc,.15));
+  box(93,128,14,12,'#e1a882');R(96,131,8,1,'#c98a6a');box(137,129,11,11,'#9fc7c0');R(140,132,5,1,'#7fa8a0');R(90,153,2,6,'#5a3e3e');R(149,153,2,6,'#5a3e3e');
+  const unread=S.id&&!S.phoneDone;R(116,140,8,4,'#2b2b38');R(117,141,6,2,unread?'#bff3e2':'#6b7a86');if(unread)light(120,142,9,'#9fe3d0',.35+.25*Math.sin(t*.005));
   // 床
-  rr(bb.x,382,bb.w,98,16,mix('#6d5473','#46364b',n));rr(bb.x-6,548,bb.w+12,20,6,'#5a4148');
-  rr(bb.x-6,468,bb.w+12,84,14,'#ece0d8');
-  if(v.bed===2){rr(bb.x+14,446,bb.w/2-24,34,14,'#fbf3ec');rr(bb.x+bb.w/2+10,446,bb.w/2-24,34,14,'#fbf3ec');
-    if(id==='couple'){rr(bb.x-6,488,bb.w/2+14,64,14,v.bl);ctx.strokeStyle='rgba(120,100,110,.25)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bb.x+bb.w/2+20,510);ctx.lineTo(bb.x+bb.w-16,510);ctx.stroke()}
-    else rr(bb.x-6,488,bb.w+12,64,14,v.bl)}
-  else{rr(bb.x+40,446,bb.w-80,34,14,'#fbf3ec');rr(bb.x-6,488,bb.w+12,64,14,v.bl)}
-  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bb.x+10,500);ctx.lineTo(bb.x+bb.w-10,500);ctx.stroke();
-  if(id==='migrant'){rr(708,540,48,80,8,'#c77b5a');rr(722,530,20,12,4,'#7a4a3a');rr(708,572,48,6,2,'#9a5a44');rr(716,590,16,14,2,'#f1d38a')}
-  if(id==='family'){rr(296,646,22,22,3,'#e06a5a');rr(320,652,18,18,3,'#f3c64a');rr(306,630,18,18,3,'#6fa3d8');ctx.fillStyle='#7fc39a';ctx.beginPath();ctx.arc(660,650,14,0,7);ctx.fill();rr(640,660,8,8,2,'#e06a5a')}
+  const hc=mixH('#6d5473','#46364b',nq);box(bx,95,bw,24,hc);R(bx+2,98,bw-4,1,lt(hc,.1));R(bx+2,101,bw-4,1,dk(hc,.15));
+  R(bx-1,137,bw+3,5,'#5a4148');R(bx,142,2,4,'#4a3338');R(bx+bw-1,142,2,4,'#4a3338');
+  box(bx-1,117,bw+3,21,'#ece0d8');
+  if(v.bed===2){const pw=Math.round(bw/2)-6;box(bx+4,111,pw,8,'#fbf3ec');box(bx+Math.round(bw/2)+2,111,pw,8,'#fbf3ec');
+    if(id==='couple'){box(bx-1,122,Math.round(bw/2)+4,16,v.bl);R(bx-1,125,Math.round(bw/2)+4,1,lt(v.bl,.2));R(bx+Math.round(bw/2)+6,127,bw/2-8,1,'rgba(120,100,110,.35)')}
+    else{box(bx-1,122,bw+3,16,v.bl);R(bx,125,bw+1,1,lt(v.bl,.2));R(bx-1,133,bw+3,1,dk(v.bl,.15))}}
+  else{box(bx+10,111,bw-20,8,'#fbf3ec');box(bx-1,122,bw+3,16,v.bl);R(bx,125,bw+1,1,lt(v.bl,.2));R(bx-1,133,bw+3,1,dk(v.bl,.15))}
+  if(id==='migrant'){box(177,135,12,20,'#c77b5a');R(180,132,6,3,'#7a4a3a');R(177,143,12,1,'#9a5a44');box(179,147,4,3,'#f1d38a')}
+  if(id==='family'){box(74,161,6,6,'#e06a5a');box(80,163,5,5,'#f3c64a');box(76,157,5,5,'#6fa3d8');circ(165,162,3,'#7fc39a');box(160,165,2,2,'#e06a5a')}
 }
+function sceneRoom(t,dt){
+  S.night+=(((hh()-20)/4)-S.night)*.02;S.clk+=(hh()-S.clk)*.03;
+  for(const d of RAIN){d.y+=d.v*dt;d.x-=d.v*dt*.2;if(d.y>72){d.y=15+Math.random()*6;d.x=100+Math.random()*70}}
+  drawRoom(t);
+  const n=S.night;R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,`rgba(12,8,22,${(.06+n*.28).toFixed(3)})`);
+  const warm=.24+Math.min(.15,S.log.filter(l=>l.tag==='care').length*.05);
+  light(49,114,80,'#ffaa6e',warm);light(34,120,26,'#aac8ff',.2);light(130,46,50,'#c8aaff',.07+(SND.mode===1?.04:0));
+  for(const p of DUST){p.y-=p.v*dt;p.x+=Math.sin(t*.0006+p.p)*.04;if(p.y<62){p.y=172;p.x=Math.random()*250}
+    const near=Math.max(0,1-Math.hypot(p.x-49,p.y-114)/105),a=(.12+.65*near)*(.5+.5*Math.sin(t*.002+p.p));if(a>.12)R(p.x,p.y,1,1,`rgba(255,214,168,${a.toFixed(2)})`)}
+  if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&S.ap<=0)continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
+}
+
+/* ================= 序章一：加班的辦公室 ================= */
+const OF={busy:0,quiet:0,shut:0,pops:[],next:0,nk:0,buzz:-9999,c1:{x:58,go:0},c2:{x:108}};
+const OBLD=[];(function(){let x=-200;while(x<460){const w=10+rng()*16|0,h=14+rng()*36|0,win=[];for(let y=2;y<h-1;y+=3)for(let i=1;i<w-1;i+=2)win.push({x:i,y,r:rng()});OBLD.push({x,w,h,win});x+=w+1}})();
+function sceneOffice(t,dt){
+  const W=V.x1-V.x0,sh=OF.shut,off=sh&&t-sh>700;
+  R(V.x0,V.y0,W,22-V.y0,'#161924');R(V.x0,21,W,1,'#0e1018');
+  ctx.drawImage(dgrad(W,62,['#0b0d24','#141640','#221f4c','#2e2552','#3a2a58']),V.x0,22);
+  for(const b of OBLD){if(b.x+b.w<V.x0||b.x>V.x1)continue;const top=84-b.h;R(b.x,top,b.w,b.h,'#1a1a30');R(b.x,top,b.w,1,'#26264a');for(const q of b.win)if(q.r>.6)R(b.x+q.x,top+q.y,1,1,q.r>.9?'#e8f0ff':'#ffd79a')}
+  for(let x=Math.floor(V.x0/50)*50;x<V.x1;x+=50){R(x,22,3,62,'#2c3040');R(x+1,22,1,62,'#3a4054')}
+  const reach=sh?(t-sh>2400?-1:0):OF.busy?1:2;
+  for(let k=Math.floor((V.x0-34)/44);k*44+4<V.x1;k++){const x=k*44+4,on=Math.abs(k-3)<=reach;R(x,6,30,3,on?'#eef4ff':'#353a4a');R(x,9,30,1,'#22252f');if(on)light(x+15,16,40,'#cfdcff',.13)}
+  box(12,28,22,10,'#101218');ptxt(S.ptime,14,30,'#ff6a5a');light(23,33,12,'#ff6a5a',.12);
+  R(V.x0,84,W,34,'#252838');R(V.x0,84,W,2,'#323648');
+  ctx.drawImage(dgrad(W,V.y1-118,['#2c3042','#343a4e','#2c3042','#343a4e','#2a2e40']),V.x0,118);
+  const c1=OF.c1;if(OF.busy||sh)c1.go=1;
+  if(!c1.go)person(c1.x,112,{sit:1,type:1,f:Math.floor(t/170)%2,coat:'#6a7a9a',hair:'#3a2a28'});
+  for(let x=Math.floor((V.x0-50)/50)*50;x<V.x1;x+=50){
+    const on=x===50&&!c1.go;R(x+14,86,18,11,'#1c1f28');R(x+15,87,16,9,on?'#8fb0e8':'#14161e');if(on)light(x+23,92,16,'#8fb0e8',.25);R(x+22,96,2,1,'#1c1f28');
+    R(x+2,96,46,22,'#454b62');R(x+2,96,46,2,'#5e6580');R(x+2,117,46,1,'#2a2e3c');R(x+47,96,1,22,'#353a4e')}
+  if(c1.go&&c1.x>V.x0-12){c1.x-=.026*dt;person(c1.x,124,{walk:1,dir:-1,f:Math.floor(t/130)%4,coat:'#6a7a9a',hair:'#3a2a28',bag:'#4a3a32'})}
+  const c2=OF.c2;if(c2.x>V.x0-12){c2.x-=.024*dt;person(c2.x,125,{walk:1,dir:-1,f:Math.floor(t/140)%4,coat:'#8a6a5a',hair:'#1e1a22',long:1,bag:'#2a2a3a'})}
+  // 自己的座位
+  R(127,110,3,18,'#23262f');R(124,126,16,3,'#23262f');R(131,129,2,8,'#1b1d24');R(126,137,12,1,'#1b1d24');
+  person(137,134,{sit:1,type:!sh,f:Math.floor(t/95)%2,...me()});
+  R(110,124,108,3,'#7a7f92');R(110,124,108,1,'#9a9fb2');R(110,127,108,32,'#40445a');R(110,127,108,1,'#2c2f3e');for(let x=114;x<216;x+=20)R(x,131,1,24,'#383c50');
+  box(150,98,32,23,'#1b1e27');R(152,100,28,18,off?'#0e1016':'#a9c6ff');
+  if(!off){for(let i=0;i<5;i++)R(154,102+i*3,4+((i*7+Math.floor(t/350))%5)*4,1,'#5a74b8');R(170,114,8,2,'#e0524a')}
+  R(164,121,4,3,'#2a2d38');R(160,123,12,1,'#2a2d38');R(150,98,3,3,'#f3d36b');R(179,99,3,3,'#f39a9a');R(150,102,3,3,'#9fe3d0');
+  R(144,122,18,2,'#cfd3de');R(145,122,16,1,'#e8ebf2');
+  box(188,114,15,10,'#e8e4d8');R(190,116,9,1,'#b0aa9a');R(190,118,11,1,'#b0aa9a');box(190,108,12,6,'#f2efe6');box(189,104,13,4,'#e0dccc');
+  box(118,117,5,7,'#d97f6a');R(123,119,1,3,'#d97f6a');
+  const bz=t-OF.buzz<260?Math.floor(t/40)%2:0;R(205+bz,121,8,3,'#22242e');if(t-OF.buzz<1600&&!off){R(206+bz,121,6,2,'#bff3e2');light(209,122,8,'#9fe3d0',.4)}
+  // 一直跳出來的通知
+  if(!sh&&(!OF.quiet||t<OF.quiet)&&t>OF.next&&OF.pops.length<14){OF.pops.push({x:138+Math.random()*48|0,y:80+Math.random()*24|0,t0:t,c:pick(['#e0524a','#3a7ac8','#3fae7a','#e0a040'])});OF.next=t+(OF.busy?360:950)*(.6+Math.random()*.8);OF.buzz=t;SND.ping()}
+  OF.pops=OF.pops.filter(p=>t-p.t0<2800&&!(sh&&t-sh>300));
+  for(const p of OF.pops){const yy=p.y-Math.floor((t-p.t0)/700);box(p.x,yy,15,9,'#f4f6fb');R(p.x,yy,15,2,p.c);R(p.x+2,yy+4,9,1,'#9aa3b5');R(p.x+2,yy+6,6,1,'#c0c6d4');R(p.x+13,yy-2,3,3,'#e0524a')}
+  if(!sh&&t>OF.nk){SND.key();OF.nk=t+60+Math.random()*150}
+  if(!off){light(166,108,46,'#a9c6ff',.3);light(140,112,12,'#a9c6ff',.2)}
+  R(V.x0,V.y0,W,V.y1-V.y0,`rgba(8,8,24,${sh?Math.min(.45,.18+(t-sh)/6000).toFixed(3):.18})`);
+}
+
+/* ================= 序章二：下班的捷運車廂 ================= */
+const TR={far:[],near:[],j:0};
+(function(){for(let i=0;i<110;i++)TR.far.push({x:rng()*1200,y:36+rng()*30|0,c:rng()});for(let i=0;i<26;i++)TR.near.push({x:rng()*1200,y:38+rng()*38|0,l:5+rng()*14|0,c:rng()})})();
+const PAX=[[46,'#5a6a7a'],[58,'#8a5a5a',1],[72,'#3a4a3a',0,1],[86,'#7a7090'],[102,'#4a5a8a',1],[146,'#6a5a4a'],[160,'#9a7a6a',1],[176,'#4a4a5a'],[192,'#5a7a7a'],[208,'#7a4a5a',1]];
+const STAND=[[66,'#3a3a4a',1,0],[98,'#6a4a3a',0,1],[150,'#4a6a7a',0,1],[186,'#7a6a8a',1,0,1]];
+const HAIRS=['#2a2030','#3a2a20','#1e1a22','#5a3a2a'];
+function outside(x,y,w,h,t){
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(dgrad(w,h,['#07081a','#12123a','#2a1f48','#3a2650']),x,y);
+  const span=Math.max(1200,V.x1-V.x0+80),m=v=>((v%span)+span)%span+V.x0-40;
+  for(const d of TR.far){const xx=m(d.x-t*.01);if(xx<x-2||xx>x+w)continue;R(xx,d.y,1,1,d.c>.7?'#ffe0a0':d.c>.4?'#c8a0ff':'#ffb070')}
+  for(const d of TR.near){const xx=m(d.x-t*.16);if(xx+d.l<x||xx>x+w)continue;R(xx,d.y,d.l,1,d.c>.6?'rgba(255,230,180,.85)':'rgba(170,230,255,.7)');R(xx+2,d.y+1,Math.max(1,d.l-4),1,'rgba(255,255,255,.22)')}
+  R(m(-t*.22),y,5,h,'#04040a');R(m(-t*.22+600),y,5,h,'#04040a');
+  ctx.restore();
+}
+function sceneTrain(t,dt){
+  const W=V.x1-V.x0,j=t%1150<70?1:0;if(j&&!TR.j)SND.clack();TR.j=j;
+  R(V.x0,V.y0,W,V.y1-V.y0,'#9aa59f');R(V.x0,V.y0,W,15-V.y0,'#c9d0c8');R(V.x0,14,W,1,'#7a847e');
+  const k0=Math.floor(V.x0/250)-1,k1=Math.ceil(V.x1/250);
+  for(let k=k0;k<=k1;k++){const b=k*250;
+    for(const lx of [40,98,150,200])R(b+lx,5,30,3,'#f6fbff');
+    box(b,24,30,110,'#b9c2bc');R(b+15,24,1,110,'#5a6460');for(const wx of [5,18]){R(b+wx-1,33,10,40,'#5a6460');outside(b+wx,34,8,38,t)}
+    for(const wx of [38,138]){R(b+wx-2,32,78,50,'#6a7470');outside(b+wx,34,74,46,t);R(b+wx,34,74,1,'rgba(255,255,255,.08)');R(b+wx+36,34,2,46,'#4a524e')}
+    box(b+2,16,26,7,'#f0f0ea');R(b+4,19,22,1,'#3fae7a');for(let i=0;i<5;i++)R(b+5+i*5,18,1,3,i===2&&Math.floor(t/400)%2?'#e0524a':'#3fae7a');
+    box(b+40,17,34,10,'#e7a3b0');R(b+43,19,10,6,'#fff3f0');box(b+78,17,32,10,'#9fd0e0');R(b+96,19,10,6,'#ffffff');box(b+140,17,30,10,'#f3d58a');box(b+174,17,38,10,'#b6a3e7');R(b+177,19,14,2,'#ffffff');
+    box(b+34,84,180,27,'#3f6e82');for(let i=0;i<10;i++)R(b+36+i*18,86,1,23,'#36606f');box(b+34,111,180,5,'#4f86a0');R(b+34,116,180,18,'#2a3438');
+    R(b+33,24,2,110,'#d0d6d8');R(b+214,24,2,110,'#d0d6d8')}
+  R(V.x0,30,W,1,'#d0d6d8');R(V.x0,134,W,V.y1-134,'#686c6e');R(V.x0,134,W,1,'#8a8e90');for(let x=Math.floor(V.x0/20)*20;x<V.x1;x+=20)R(x,142,10,1,'#5a5e60');
+  ctx.save();ctx.translate(0,j);
+  for(let x=Math.floor(V.x0/14)*14+6;x<V.x1;x+=14){const sw=Math.round(Math.sin(t*.0021+x*.3)*1.2);ln(x,31,x+sw,37,'#5a5e60');R(x+sw-1,38,3,1,'#e8e4d0');R(x+sw-1,41,3,1,'#e8e4d0');R(x+sw-1,38,1,4,'#e8e4d0');R(x+sw+1,38,1,4,'#e8e4d0')}
+  for(let k=k0;k<=k1;k++){const b=k*250;PAX.forEach(([dx,co,lg,sl],i)=>personF(b+dx,123,{sit:1,coat:co,hair:HAIRS[i%4],long:lg,ph:!sl,down:1,sleep:sl,tilt:sl?1:0}))}
+  for(let k=k0;k<=k1;k++){const b=k*250;STAND.forEach(([dx,co,ph,up,lg],i)=>personF(b+dx,148,{coat:co,hair:HAIRS[(i+1)%4],ph,up,down:1,long:lg}))}
+  person(38,148,{dir:-1,hold:1,...me()});
+  R(20,47,5,1,'rgba(235,225,255,.1)');R(20,48,4,5,'rgba(235,225,255,.16)');R(19,53,6,9,'rgba(235,225,255,.08)');
+  ctx.restore();
+  for(let k=k0;k<=k1;k++)for(const lx of [40,98,150,200])light(k*250+lx+15,10,34,'#f4fbff',.07);
+  R(V.x0,V.y0,W,V.y1-V.y0,'rgba(10,12,30,.16)');
+}
+
+/* ================= 序章三：一個人走回家的街 ================= */
+const SEGS=[{k:'station',x:-90,w:90,top:36},{k:'shut',x:0,w:50,top:28},{k:'conv',x:50,w:90,top:34},{k:'shut',x:140,w:46,top:18},{k:'ramen',x:206,w:70,top:30},{k:'bus',x:276,w:90},{k:'shut',x:366,w:54,top:22},{k:'vend',x:420,w:30,top:36},{k:'park',x:450,w:120},{k:'apt',x:570,w:110,top:8},{k:'shut',x:680,w:60,top:30},{k:'shut',x:740,w:90,top:24},{k:'shut',x:830,w:60,top:32}];
+SEGS.forEach((s,i)=>s.fc=['#3a3050','#433556','#35304a','#4a3a52'][i%4]);
+const LAMPS=[22,192,372,500,566,702,812],STOPS=[40,95,318,640];
+const FAR=[],MID=[],SRAIN=[];
+(function(){let x=0;while(x<800){const w=12+rng()*22|0,h=26+rng()*50|0,win=[];for(let y=3;y<h;y+=4)for(let i=2;i<w-1;i+=3)win.push({x:i,y,r:rng()});FAR.push({x,w,h,win});x+=w+(rng()*3|0)}
+  x=0;while(x<800){const w=24+rng()*26|0,h=36+rng()*44|0,win=[];for(let y=4;y<h-4;y+=7)for(let i=3;i<w-3;i+=6)win.push({x:i,y,r:rng()});MID.push({x,w,h,win});x+=w+4+(rng()*14|0)}
+  for(let i=0;i<70;i++)SRAIN.push({x:rng()*600-150,y:rng()*300-60,v:.12+rng()*.06})})();
+const ST={x:-30,tg:-30,lf:-1,peds:[],cars:[]};
+function initStreet(title){ST.x=title?-40:-30;ST.tg=title?1e9:-30;ST.lf=-1;
+  ST.peds=[{x:250,v:-.022,k:'couple'},{x:520,v:-.02,k:'trio'},{x:760,v:-.026,k:'phone'}];ST.cars=[{x:-120,v:.11,c:'#c8c2b8'},{x:-700,v:.09,c:'#7a4a5a'}]}
+function layer(arr,par,cam,fn){const P=800;for(const b of arr){let sx=((b.x-cam*par-V.x0+60)%P+P)%P+V.x0-60;for(;sx<V.x1;sx+=P)fn(b,Math.round(sx))}}
+function cat(x,y){R(x,y-4,5,4,'#15121c');R(x+3,y-7,4,3,'#15121c');R(x+3,y-8,1,1,'#15121c');R(x+6,y-8,1,1,'#15121c');R(x+5,y-6,1,1,'#e8e070');ln(x,y-2,x-3,y-6,'#15121c')}
+function drawSeg(s,sx,t){
+  if(s.top!=null){const fc=s.fc;R(sx,s.top,s.w,128-s.top,fc);R(sx,s.top,s.w,2,lt(fc,.12));R(sx+s.w-1,s.top,1,128-s.top,dk(fc,.25));R(sx,58,s.w,2,dk(fc,.2));
+    for(let wy=s.top+6;wy<52;wy+=13)for(let wx=4;wx<s.w-8;wx+=12){const h=hash(s.x*3+wx+wy*7),X=sx+wx;
+      if(h<.42){R(X,wy,7,8,'#16132a');R(X,wy,7,1,dk(fc,.3))}
+      else{R(X,wy,7,8,h>.85?'#ffe2a8':'#f2b874');R(X,wy+7,7,1,dk(fc,.3));
+        if(h>.66&&h<.8){R(X+1,wy+3,2,2,'#5a3640');R(X+1,wy+5,2,3,'#5a3640');R(X+4,wy+4,2,2,'#5a3640');R(X+4,wy+6,2,2,'#5a3640')}else if(h<.55)R(X,wy,3,8,'#c98a6a')}}}
+  switch(s.k){
+    case'station':R(sx+14,72,52,56,'#0c0b16');for(let i=0;i<6;i++)R(sx+16,80+i*8,48,1,'#2a2838');box(sx+10,62,60,9,'#2b5fa8');R(sx+14,65,8,3,'#ffffff');R(sx+26,66,30,1,'#cfe0ff');light(sx+40,96,26,'#9fb8ff',.22);break;
+    case'shut':R(sx+3,64,s.w-6,8,dk(s.fc,.25));R(sx+3,72,s.w-6,56,'#55506a');for(let y=72;y<128;y+=3)R(sx+3,y,s.w-6,1,'#46415a');R(sx+3,126,s.w-6,2,'#3a3650');break;
+    case'conv':{R(sx+2,61,s.w-4,6,'#3fae7a');R(sx+2,67,s.w-4,3,'#f4f4ec');R(sx+2,70,s.w-4,2,'#e05a4a');ptxt('24',sx+6,62,'#ffffff');
+      R(sx+4,74,s.w-8,54,'#dff5ee');const cols=['#e06a5a','#f3c64a','#6fa3d8','#7fc39a','#c084a8'];
+      for(const y of [86,98,110]){R(sx+8,y,38,2,'#9aa8a4');for(let i=0;i<12;i++)R(sx+9+i*3,y-4,2,4,cols[(i+y)%5])}
+      personF(sx+68,126,{coat:'#3fae7a',hair:'#2a2030'});box(sx+56,108,28,20,'#c8d4d0');R(sx+58,110,24,1,'#e8f0ee');
+      R(sx+48,74,1,54,'#8a9a96');R(sx+4,74,s.w-8,1,'#ffffff');ln(sx+12,80,sx+20,72+8,'rgba(255,255,255,.5)');R(sx+30,127,18,1,'#2f6a52');break}
+    case'ramen':R(sx+4,64,s.w-8,64,'#3a2418');R(sx+8,78,34,30,'#ffcf8a');
+      for(const [hx2,hy] of [[12,94],[18,93],[28,95],[34,94]]){R(sx+hx2,hy,4,4,'#5a3020');R(sx+hx2-1,hy+4,6,10,'#6a3a28')}
+      for(let k=0;k<4;k++)R(sx+22+Math.round(Math.sin(t*.003+k)*1),88-k*2,1,1,'rgba(255,255,255,.5)');
+      R(sx+46,72,22,1,'#2a1810');for(let i=0;i<4;i++){R(sx+47+i*5,73,4,14,'#c83a30');R(sx+48+i*5,77,2,2,'#f4e8dc')}R(sx+46,87,22,41,'#4a2a1a');circ(sx+70,80,3,'#e04a3a');R(sx+69,77,3,1,'#2a1810');break;
+    case'bus':R(sx+20,78,2,50,'#5a5870');R(sx+78,78,2,50,'#5a5870');R(sx+16,74,68,4,'#3a3850');R(sx+16,74,68,1,'#5a5870');box(sx+60,82,16,34,'#d8e8f8');R(sx+62,86,12,10,'#9fc0e8');R(sx+62,100,12,2,'#e7a3b0');
+      R(sx+26,114,30,2,'#7a6a5a');R(sx+28,116,1,12,'#5a4a3a');R(sx+53,116,1,12,'#5a4a3a');
+      personF(sx+35,122,{sit:1,coat:'#8a5a7a',hair:'#3a2430',long:1,tilt:1});personF(sx+43,122,{sit:1,coat:'#4a6a8a',hair:'#1e1a22',tilt:-1});R(sx+38,112,2,2,'#e8b896');
+      R(sx+8,80,1,48,'#8a8a96');box(sx+5,76,7,6,'#3a7ac8');R(sx+7,78,3,1,'#ffffff');break;
+    case'vend':box(sx+8,92,14,36,'#d8dde8');R(sx+10,95,10,16,'#2a3a5a');for(let i=0;i<4;i++)for(let r=0;r<3;r++)R(sx+11+i*2,97+r*5,1,3,['#e06a5a','#7fc39a','#f3c64a','#6fa3d8'][(i+r)%4]);R(sx+12,118,6,2,'#2a2a3a');cat(sx+26,128);break;
+    case'park':for(let x=0;x<s.w;x+=6)R(sx+x,116,1,12,'#4a4458');R(sx,118,s.w,1,'#4a4458');
+      R(sx+40,84,4,44,'#3a2a28');circ(sx+42,72,16,'#1e3328');circ(sx+30,80,10,'#1e3328');circ(sx+55,80,11,'#22392c');for(let i=0;i<9;i++)R(sx+32+(i*7%24),62+(i*5%18),2,1,'#2e4a38');
+      R(sx+72,110,28,2,'#6a5a4a');R(sx+72,116,28,2,'#6a5a4a');R(sx+73,118,1,10,'#4a3a2a');R(sx+98,118,1,10,'#4a3a2a');break;
+    case'apt':R(sx+56,80,32,48,'#2a2234');box(sx+62,88,18,40,'#6b4a3a');R(sx+66,92,10,10,'#ffd79a');R(sx+77,108,2,3,'#d8c2a8');box(sx+66,83,10,3,'#fff0c0');light(sx+71,88,20,'#ffe0a0',.3);
+      box(sx+30,96,16,14,'#8a8a96');for(let r=0;r<3;r++)R(sx+31,99+r*4,14,1,'#5a5a66');R(sx+38,96,1,14,'#5a5a66');box(sx+92,92,9,7,'#3a7ac8');ptxt('7',sx+95,93,'#ffffff');R(sx+58,126,28,2,'#4a4458');break;
+  }
+}
+function sceneStreet(t,dt){
+  const title=S.scene==='title',W=V.x1-V.x0,rain=SND.mode===1;
+  if(title){ST.x+=.03*dt;if(ST.x>760)ST.x=-60}
+  else{const d=ST.tg-ST.x;if(Math.abs(d)>.5)ST.x+=Math.sign(d)*Math.min(Math.abs(d),.038*dt)}
+  const moving=title||Math.abs(ST.tg-ST.x)>.5,cam=Math.round(ST.x-95);
+  ctx.drawImage(dgrad(W,114-V.y0,['#0a0920','#15123a','#2a1f4e','#4a2d5c','#6e3f62']),V.x0,V.y0);
+  if(!rain){light(200,22,16,'#ffe6c0',.3);circ(200,22,4,'#fff2d8');R(198,21,1,1,'#e8d6b6');R(201,24,1,1,'#e8d6b6')}
+  for(let i=0;i<24;i++){const sx=V.x0+((i*67)%W),sy=V.y0+((i*29)%Math.max(10,60-V.y0));if(Math.sin(t*.002+i)>.2)R(sx,sy,1,1,'rgba(255,250,235,.6)')}
+  layer(FAR,.15,cam,(b,sx)=>{const top=100-b.h;R(sx,top,b.w,b.h+14,'#211b3e');for(const q of b.win)if(q.r>.74)R(sx+q.x,top+q.y,1,1,'#b88a70')});
+  layer(MID,.45,cam,(b,sx)=>{const top=114-b.h;R(sx,top,b.w,b.h,'#2c2347');R(sx,top,b.w,1,'#3a2f58');for(const q of b.win)if(q.r>.55)R(sx+q.x,top+q.y,2,2,q.r>.9?'#ffe4b0':'#f0b878')});
+  for(const s of SEGS){const sx=s.x-cam;if(sx>V.x1||sx+s.w<V.x0)continue;drawSeg(s,sx,t)}
+  // 人行道、路緣、馬路
+  R(V.x0,128,W,13,'#3b3550');for(let x=Math.floor((cam+V.x0)/12)*12;x-cam<V.x1;x+=12)R(x-cam,128,1,13,'#2f2a42');R(V.x0,134,W,1,'#2f2a42');
+  R(V.x0,141,W,2,'#6a6280');R(V.x0,143,W,V.y1-143,'#17151f');for(let x=Math.floor((cam+V.x0)/46)*46;x-cam<V.x1;x+=46)R(x-cam,160,20,1,'#4a4560');
+  // 路燈與地上的倒影
+  for(const lx of LAMPS){const sx=lx-cam;if(sx<V.x0-50||sx>V.x1+50)continue;R(sx,50,2,78,'#2a2836');R(sx,50,9,2,'#2a2836');box(sx+6,52,6,3,'#3a3848');R(sx+7,55,4,1,'#fff3c8');
+    for(let k=0;k<6;k++)R(sx+7+(k%2)+Math.round(Math.sin(t*.004+k)*.6),145+k*4,2,2,`rgba(255,214,150,${(.34-k*.05).toFixed(2)})`)}
+  {const cs=50-cam;for(let k=0;k<8;k++)R(cs+10+k*9,145+((k*5)%4),3,5+((k*3)%5),'rgba(170,255,220,.16)')}
+  // 車流
+  for(const c of ST.cars){c.x+=c.v*dt;let sx=c.x-cam;if(sx>V.x1+40){c.x=cam+V.x0-80-Math.random()*400;sx=c.x-cam}
+    R(sx,149,30,6,c.c);R(sx+6,145,16,4,dk(c.c,.2));R(sx+8,146,5,2,'#9ab0c8');R(sx+15,146,5,2,'#9ab0c8');R(sx+4,155,4,2,'#0a0a10');R(sx+22,155,4,2,'#0a0a10');R(sx+29,151,1,2,'#fff8d0');R(sx,151,1,2,'#ff4a3a');
+    light(sx+38,152,14,'#fff4c0',.28,.4);R(sx+2,163,26,1,'rgba(255,240,200,.12)')}
+  // 迎面而來、成雙成群的路人
+  ST.peds.forEach((p,i)=>{p.x+=p.v*dt;let sx=p.x-cam;if(sx<V.x0-40){p.x=cam+V.x1+40+Math.random()*180;sx=p.x-cam}
+    const f=Math.floor(t/140+i)%4,u=rain?'#7a5a8a':0;
+    if(p.k==='couple'){person(sx,137,{walk:1,dir:-1,f,coat:'#7a5a8a',hair:'#3a2430',long:1,umb:u});person(sx+7,137,{walk:1,dir:-1,f:(f+2)%4,coat:'#c98a6a',hair:'#2a2030'});R(sx+2,128,4,1,'#e8b896')}
+    else if(p.k==='trio'){person(sx,136,{walk:1,dir:-1,f,coat:'#5a7a6a',hair:'#2a2030',umb:rain?'#4a6a8a':0});person(sx+8,137,{walk:1,dir:-1,f:(f+1)%4,coat:'#8a6a4a',hair:'#4a2a20',long:1});person(sx+16,136,{walk:1,dir:-1,f:(f+3)%4,coat:'#6a5a8a',hair:'#1e1a22'})}
+    else person(sx,137,{walk:1,dir:-1,f,coat:'#4a5060',hair:'#2a2030',ph:1,umb:rain?'#3a3a4a':0})});
+  // 自己：一個人、一道被路燈拉長的影子
+  const px=ST.x-cam,f=moving?Math.floor(ST.x/4)%4:1;
+  if(!title&&moving&&f!==ST.lf&&(f===0||f===2))SND.step();ST.lf=f;
+  let near=LAMPS[0];for(const lx of LAMPS)if(Math.abs(lx+8-ST.x)<Math.abs(near+8-ST.x))near=lx;
+  const ddx=ST.x-(near+8),sl=Math.max(3,Math.min(28,Math.abs(ddx)*.4));R(ddx>0?px:px-sl,139,sl,1,'rgba(0,0,0,.42)');R(ddx>0?px:px-sl*.6,140,sl*.6,1,'rgba(0,0,0,.25)');
+  person(px,139,{walk:moving,f,dir:1,umb:rain?'#5a7aa8':0,shadow:0,...me()});
+  // 光：路燈光錐、店家燈光
+  for(const lx of LAMPS){const sx=lx-cam;if(sx<V.x0-50||sx>V.x1+50)continue;light(sx+9,92,36,'#ffd9a0',.16,1.2);light(sx+9,136,22,'#ffd9a0',.32,.3)}
+  light(95-cam,100,58,'#c8ffe8',.16);light(240-cam,96,36,'#ffb070',.2);light(435-cam,108,20,'#bfe0ff',.22);light(316-cam,100,22,'#cfe0ff',.14);
+  if(rain){for(const d of SRAIN){d.y+=d.v*dt;d.x-=d.v*dt*.25;if(d.y>V.y1){d.y=V.y0-4;d.x=V.x0+Math.random()*(W+60)}R(d.x,d.y,1,3,'rgba(200,215,255,.32)')}
+    for(let i=0;i<6;i++){const sx=V.x0+((Math.floor(t/90)*37+i*71)%W);R(sx,141+(i%3)*8,2,1,'rgba(220,230,255,.4)')}}
+  R(V.x0,V.y0,W,V.y1-V.y0,'rgba(10,6,24,.12)');
+}
+
+/* ================= 主迴圈：低解析畫布 → 整數倍放大 ================= */
+const SCN={room:sceneRoom,office:sceneOffice,train:sceneTrain,street:sceneStreet,title:sceneStreet};
 function frame(t){
   const dt=Math.min(50,t-(frame.lt||t));frame.lt=t;
-  S.night+=(((hh()-20)/4)-S.night)*.02;S.clk+=(hh()-S.clk)*.03;
-  for(const d of RAIN){d.y+=d.v*dt;d.x-=d.v*dt*.22;if(d.y>300){d.y=50+Math.random()*30;d.x=410+Math.random()*290}}
-  const {W,H,s,ox,oy}=L,v=VIS[S.id||'renter'],n=S.night;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const wg=ctx.createLinearGradient(0,0,0,H);wg.addColorStop(0,mix(v.wall,'#17121f',.35+n*.45));wg.addColorStop(1,mix(v.wall,'#17121f',n*.4));ctx.fillStyle=wg;ctx.fillRect(0,0,W,H);
-  const fy=oy+480*s;ctx.fillStyle=mix(v.floor,'#1a1318',n*.45);ctx.fillRect(0,fy,W,H-fy);
-  ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1;for(let y=fy+14*s,i=1;y<H;y+=(10+i*5)*s,i++){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
-  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,fy-4*s,W,6*s);
-  ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);
-  drawRoom(t);
-  ctx.restore();
-  ctx.fillStyle=`rgba(12,8,22,${.08+n*.3})`;ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);ctx.globalCompositeOperation='lighter';
-  const warm=.16+Math.min(.12,S.log.filter(l=>l.tag==='care').length*.04);
-  glow(212,470,300,'255,170,110',warm);glow(530,200,190,'200,170,255',.06+(SND.mode===1?.04:0));
-  for(const p of DUST){p.y-=p.v*dt*1.2;p.x+=Math.sin(t*.0006+p.p)*.15;if(p.y<240){p.y=680;p.x=Math.random()*1000}const near=Math.max(0,1-Math.hypot(p.x-212,p.y-470)/420);
-    ctx.fillStyle=`rgba(255,210,160,${(.15+.6*near)*(.5+.5*Math.sin(t*.002+p.p))})`;ctx.fillRect(p.x,p.y,2.2,2.2)}
-  if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&S.ap<=0)continue;const [x,y]=h.p();glow(x,y,64,'255,196,150',.07+.06*Math.sin(t*.0022+x))}
-  ctx.restore();
-  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(8,4,14,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  S.fade+=(S.fadeT-S.fade)*Math.min(1,dt*.012);
+  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  ctx.translate(L.RX,L.RY);
+  SCN[S.scene](t,dt);
+  if(VIG)ctx.drawImage(VIG,V.x0,V.y0);
+  if(S.fade>.01)R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,`rgba(8,5,14,${S.fade.toFixed(3)})`);
+  out.setTransform(1,0,0,1,0,0);out.imageSmoothingEnabled=false;out.drawImage(low,0,0,L.LW*L.P,L.LH*L.P);
   if(!document.hidden)requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){frame.lt=0;requestAnimationFrame(frame)}});
@@ -406,10 +877,19 @@ function layout(){
   const r=stage.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);L.W=r.width;L.H=r.height;
   cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
   const top=56,bot=window.matchMedia('(max-width:820px),(orientation:portrait) and (max-width:1024px)').matches?22:0;
-  L.s=Math.max(.05,Math.min(L.W/1000,(L.H-top-bot)/700));L.ox=(L.W-1000*L.s)/2;L.oy=top+(L.H-top-bot-700*L.s)/2;placeHS();
+  const s=Math.max(.05,Math.min(L.W/1000,(L.H-top-bot)/700));let P=4*s*dpr;if(P>=3)P=Math.floor(P);
+  L.P=P;L.s=P/(4*dpr);L.LW=Math.ceil(cv.width/P)+1;L.LH=Math.ceil(cv.height/P)+1;
+  L.RX=Math.round((cv.width/P-250)/2);L.RY=Math.round(((top+(L.H-top-bot)/2)*dpr)/P-87.5);
+  L.ox=L.RX*P/dpr;L.oy=L.RY*P/dpr;low.width=L.LW;low.height=L.LH;
+  Object.assign(V,{x0:-L.RX,y0:-L.RY,x1:L.LW-L.RX,y1:L.LH-L.RY});
+  VIG=document.createElement('canvas');VIG.width=L.LW;VIG.height=L.LH;
+  {const g=VIG.getContext('2d'),im=g.createImageData(L.LW,L.LH),d=im.data,cx=L.RX+125,cy=L.RY+88,m=Math.max(160,Math.max(L.LW,L.LH)*.6);
+    for(let y=0;y<L.LH;y++)for(let x=0;x<L.LW;x++){const q=Math.hypot((x-cx)*.85,y-cy)/m,a=Math.max(0,Math.min(1,(q-.55)/.45)),lv=Math.floor(a*4+BY[(y&3)*4+(x&3)])/4;
+      if(lv>0){const i=(y*L.LW+x)*4;d[i]=8;d[i+1]=4;d[i+2]=14;d[i+3]=lv*150}}g.putImageData(im,0,0)}
+  placeHS();
 }
 function buildHS(){hsBox.innerHTML=HS.map((h,i)=>`<button class="hs" type="button" data-h="${i}" aria-label="${h.l}"><span class="dot"></span><span class="lb">${h.l}</span></button>`).join('');placeHS();}
-function placeHS(){hsBox.querySelectorAll('.hs').forEach(b=>{const [x,y]=HS[+b.dataset.h].p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&HS[+b.dataset.h].k!=='bed')})}
+function placeHS(){hsBox.style.display=S.scene==='room'?'':'none';hsBox.querySelectorAll('.hs').forEach(b=>{const [x,y]=HS[+b.dataset.h].p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&HS[+b.dataset.h].k!=='bed')})}
 hsBox.addEventListener('click',e=>{const b=e.target.closest('.hs');if(b){SND.blip();go(HS[+b.dataset.h].k)}});
 new ResizeObserver(layout).observe(stage);
 
@@ -418,7 +898,7 @@ const panel=$('#panel');let FN=[];
 function show(title,text,ch,extra=''){
   FN=[];const btn=c=>{FN.push(c.fn);return `<button type="button" class="${c.chip?'chip'+(c.on?' on':''):'btn '+(c.cls||'')}" data-i="${FN.length-1}">${esc(c.l)}${c.s?`<span class="tag">${esc(c.s)}</span>`:''}</button>`};
   const chips=ch.filter(c=>c.chip).map(btn).join(''),main=ch.filter(c=>!c.chip).map(btn).join('');
-  panel.innerHTML=`<div class="meta">${S.id?esc(ID[S.id].name)+' · ':''}${hh()}:00 · 精力 ${Math.max(0,S.ap)}/4</div><h2>${esc(title)}</h2>${text?`<div class="txt">${esc(text)}</div>`:''}${extra}${chips?`<div class="chips">${chips}</div>`:''}<div class="ch">${main}</div>`;
+  panel.innerHTML=`<div class="meta">${S.id?esc(ID[S.id].name)+` · 第 ${S.day} / ${WEEK} 夜 · `:''}${S.scene==='room'?`${hh()}:00 · 精力 ${Math.max(0,S.ap)}/4`:'下班路上'}</div><h2>${esc(title)}</h2>${text?`<div class="txt">${esc(text)}</div>`:''}${extra}${chips?`<div class="chips">${chips}</div>`:''}<div class="ch">${main}</div>`;
   panel.scrollTop=0;
 }
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=FN[+b.dataset.i];if(f){SND.blip();f(b)}});
@@ -465,13 +945,13 @@ function kitchen(){
     {l:'什麼都不吃，回到房間',cls:'ghost',fn:()=>idle()}]);
 }
 function phone(){
-  const I=ID[S.id];
+  const I=ID[S.id],C=D(),PX=S.day>1&&C.ph?C.ph.x:I.phone,PA=S.day>1&&C.ph?C.ph.a:I.pa;
   if(S.phoneDone)return show('沙發・手機','你窩進沙發又滑了一下手機，暫時沒有新訊息，螢幕的光淡淡地照著你的臉。',[
     {l:'開啟勿擾模式，把手機扣在抱枕下',s:'花費 1 精力',fn:()=>{spend('phone2','boundary',1,null);result('勿擾模式','螢幕扣下的那一刻，整個房間好像大了一點。今晚剩下的時間，是你自己的。')}},
     {l:'看幾支小動物影片',s:'花費 1 精力',fn:()=>{spend('phone2','blank',1,null);result('小動物影片','一隻柴犬在雪地裡打滾，你笑出聲。有時候療癒就是這麼簡單。')}},
     {l:'回到房間',cls:'ghost',fn:()=>idle()}]);
-  show('沙發・手機',I.phone+'\n\n你想怎麼回應？沒有標準答案，每一種都會被溫柔接住。',[
-    ...I.pa.map(([l,r],i)=>({l,s:PHONE_L[i]+'・花費 1 精力',fn:()=>{S.phoneDone=true;spend('phone',PHONE_T[i],2,PHONE_F[PHONE_T[i]]);result(PHONE_L[i],r)}})),
+  show('沙發・手機',PX+'\n\n你想怎麼回應？沒有標準答案，每一種都會被溫柔接住。',[
+    ...PA.map(([l,r],i)=>({l,s:PHONE_L[i]+'・花費 1 精力',fn:()=>{S.phoneDone=true;S.phTag=PHONE_T[i];spend('phone',PHONE_T[i],2,PHONE_F[PHONE_T[i]]);result(PHONE_L[i],r)}})),
     {l:'先不看，回到房間',cls:'ghost',fn:()=>idle()}]);
 }
 function win(){
@@ -483,7 +963,7 @@ function win(){
     {l:'回到房間',cls:'ghost',fn:()=>idle()}],`<div class="meta">環境音切換不花精力，隨時可以改。</div>`);
 }
 function event(){
-  const E=ID[S.id].ev;S.evDone=true;
+  const E=S.day>1&&D().ev?D().ev:ID[S.id].ev;S.evDone=true;
   show(E.t,E.x,E.a.map(([l,r,tag])=>({l,fn:()=>{S.evTag=tag;S.evFrag=`${E.t}的那一刻，`+({care:'你先把自己照顧好了',boundary:'你替自己守住了一點空間',honest:'你願意把心裡的話說出口',blank:'你允許自己先放下'})[tag]+'，這比你以為的還要勇敢。';
     show(E.t,r,[S.toEnd?{l:'睡吧',cls:'pri',fn:()=>end()}:S.ap<=0?{l:'精力用完了，上床睡覺',cls:'pri',fn:()=>sleep()}:{l:'回到房間',cls:'pri',fn:()=>idle()}])}})),`<div class="meta">突發的小插曲・不花精力</div>`);
 }
@@ -491,7 +971,36 @@ function bed(){
   const extra=S.id==='couple'?'另一側的枕頭還是平的，但床單很軟。':S.id==='family'?'客廳的燈關掉之前，你最後看了一眼散落的積木。':S.id==='migrant'?'行李箱靜靜立在床邊，像一個陪你出遠門的老朋友。':'單人床剛好裝得下一個累了一天的你。';
   show('床鋪',extra+(S.ap>0?`\n\n還剩 ${S.ap} 點精力。提早結束今晚也完全沒關係。`:''),[{l:'躺下，結束今晚',cls:'pri',fn:()=>sleep()},...(S.ap>0?[{l:'再待一會兒',cls:'ghost',fn:()=>idle()}]:[])]);
 }
-function sleep(){if(!S.evDone&&S.log.length>=1){S.toEnd=true;return event()}end()}
+function sleep(){if(!S.evDone&&(S.log.length>=1||S.day>1)){S.toEnd=true;return event()}end()}
+
+/* ================= 序章：加班 → 通勤 → 一個人走回家 ================= */
+const PRO={
+  renter:{off:'「明天一早要用，辛苦了！」訊息後面跟著一個笑臉。你回了「好」，抬頭才發現，整層樓只剩你這一排燈還亮著。',
+    st:['便利商店亮得刺眼。你在門口站了一下，想不出要買什麼，又走了。','公車亭裡兩個人靠在一起說話。你戴上耳機——其實沒有在放歌。','整條街上，沒有一個人知道你今天過得怎麼樣。這樣很自在，也有一點空。'],door:'租來的小房間，燈要自己開。'},
+  couple:{off:'伴侶傳來：「今天也會晚嗎？」你打了很長一段，最後只送出「嗯，對不起」。',
+    st:['你們已經三天沒有一起吃晚餐了。便利商店的關東煮，一人份。','迎面走來一對情侶，共撐一把傘，笑得很近。你想起上次這樣是什麼時候。','明明回家就有人在，這條路卻還是一個人走。'],door:'門縫透出燈光——有人比你先到家了。'},
+  family:{off:'家長群組跳出明天要交的回條，媽媽也打來問週末回不回去。你把檔案存好，一次回了三個人。',
+    st:['在便利商店買了明天的早餐，順手拿了孩子愛喝的那瓶。','一家三口從餐廳走出來，小孩坐在爸爸肩膀上。你笑了一下，眼眶卻有點熱。','在家你是大家的依靠。只有這段路，你可以什麼都不是。'],door:'屋裡應該都睡了。你把鑰匙轉得很輕。'},
+  migrant:{off:'家鄉的群組在聊晚餐吃什麼，那邊正熱鬧。你這邊，只剩冷氣和鍵盤的聲音。',
+    st:['店員說「歡迎光臨」——這是今天第一個對你說話的人。','公車站牌上的地名，你到現在還念不太順。','對面的窗裡有人在團圓吃飯。這座城市燈很多，還沒有一盞是為你留的。'],door:'這是你在這座城市的小小據點。'}
+};
+function fadeTo(fn){S.fadeT=1;setTimeout(()=>{fn();S.fadeT=0},480)}
+const skip=id=>({l:'略過序章',cls:'ghost',fn:()=>fadeTo(()=>newNight(id))});
+function setClock(v){$('#clock').textContent=v}
+function prologue(id){let pg=progOf(id);if(pg.done){pg={day:1,ph:[],ev:[]};saveProg(id,pg)}S.id=id;S.day=pg.day;const B=PRO[id],C=D(),P={off:C.off||B.off,st:[B.st[0],C.walk||B.st[1],B.st[2]],door:B.door};S.ended=false;document.body.classList.add('pro');
+  Object.assign(OF,{busy:0,quiet:0,shut:0,pops:[],next:0,buzz:-9999,c1:{x:58,go:0},c2:{x:108}});S.ptime='18:42';
+  fadeTo(()=>{S.scene='office';placeHS();setClock('18:42');
+    show(`第${S.day}夜・${DAYS[S.day-1]}　18:42`,`《${C.t}》\n\n`+P.off,[{l:'把最後一份報告送出',cls:'pri',fn:()=>{OF.busy=1;S.ptime='18:58';setClock('18:58');
+      show('18:58・通知沒有停','同事一個一個說了「先走囉」。螢幕角落的通知還在跳：已讀、已讀、＋1、會議改期。\n\n你按下傳送，等了三秒，沒有人回。',[{l:'關掉螢幕，下班',cls:'pri',fn:()=>{OF.shut=performance.now();S.ptime='19:06';setClock('19:06');setTimeout(()=>train(id),1500)}},skip(id)])}},skip(id)])})}
+function train(id){fadeTo(()=>{S.scene='train';setClock('19:20');
+  show('19:20・下班的捷運','車廂很擠，卻安靜得只聽見廣播和軌道聲。每個人都低著頭，被手機的光照亮。\n\n明明靠得這麼近，卻沒有人說話。',[{l:'抬頭看窗外',cls:'pri',fn:()=>
+    show('19:33・窗玻璃','窗外的光一條一條流過去。黑色的玻璃上，映出一張很累的臉——是你。',[{l:'到站了',cls:'pri',fn:()=>street(id,0)},skip(id)])},skip(id)])})}
+const WAY=[60,300,470,636];
+function street(id,i){const B=PRO[id],C=D(),P={st:[B.st[0],C.walk||B.st[1],B.st[2]],door:B.door};
+  const go=()=>{ST.tg=WAY[i];const t=['19:41','19:46','19:52','19:58'][i];setClock(t);
+    if(i<3)show(t+'・回家的路上',P.st[i],[{l:i<2?'繼續走':'快到了',cls:'pri',fn:()=>street(id,i+1)},skip(id)]);
+    else show('19:58・家門口',P.door,[{l:'開門',cls:'pri',fn:()=>{SND.tone(660,.04,.5);fadeTo(()=>newNight(id))}}])};
+  if(i===0)fadeTo(()=>{S.scene='street';initStreet(false);go()});else go()}
 
 /* ================= 結算：晚安明信片 ================= */
 const LS='cityGlimmer.album.v1';
@@ -510,14 +1019,16 @@ function letter(){
   const fr=[...new Set(S.log.map(l=>l.frag).filter(Boolean))];
   P.push(...fr.slice(0,3));if(S.evFrag)P.push(S.evFrag);if(S.rain)P.push(FRAG.rain);
   if(S.diary.length){const d=S.diary.join('／');P.push(`你在日記裡寫下：「${trunc(d,80)}」`+echo(d))}
+  if(S.fin)P.push('【這一週】'+S.fin);
   P.push(`現在是 ${hh()}:00，城市的燈一盞一盞熄了，你也可以把今天放下。晚安，明天的事，明天再說。`);
   return P;
 }
 function snap(){try{const o=document.createElement('canvas');o.width=560;o.height=392;o.getContext('2d').drawImage(cv,L.ox*dpr,L.oy*dpr,1000*L.s*dpr,700*L.s*dpr,0,0,560,392);return o.toDataURL('image/jpeg',.72)}catch(e){return''}}
-function end(){
+function end(){if(S.ended||!S.id)return;
   S.ended=true;placeHS();
+  {const p=progOf(S.id);p.ph[S.day-1]=S.phTag;p.ev[S.day-1]=S.evTag;S.fin=S.day>=WEEK?(D().fin||{})[weekTone(p.ph)]:null;if(S.fin){p.done=true;p.day=WEEK}else p.day=S.day+1;saveProg(S.id,p);S.next=p}
   const d=new Date(),pad=x=>String(x).padStart(2,'0');
-  const e={k:Date.now(),id:S.id,date:`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`,time:hh()+':00',badge:pickBadge(),letter:letter(),img:snap()};
+  const e={k:Date.now(),id:S.id,date:`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`,time:hh()+':00',day:S.day,ch:D().t,badge:pickBadge(),letter:letter(),img:snap()};
   const a=load();a.unshift(e);let ok=store(a);
   if(!ok){a.forEach((x,i)=>{if(i>3)x.img=''});ok=store(a)}
   if(!ok){e.img='';ok=store(a)}
@@ -527,18 +1038,18 @@ function end(){
 function cardHTML(e){
   const B=BADGES[e.badge]||BADGES.care,I=ID[e.id]||ID.renter;
   return `<article class="pc"><div class="ph">${e.img?`<img src="${esc(e.img)}" alt="那一晚的房間">`:'<div class="noimg"></div>'}<div class="pm">${esc(e.date)}<br>${esc(e.time)}<br>深夜部屋</div></div>
-  <div class="pb"><div class="stamp" style="--c:${B.c}"><b>${B.g}</b><small>${esc(B.n)}</small></div><p class="to">給今晚的${esc(I.name)}：</p>${e.letter.map(p=>`<p>${esc(p)}</p>`).join('')}<p class="sig">寄自 城市微光・深夜部屋</p></div></article>`;
+  <div class="pb"><div class="stamp" style="--c:${B.c}"><b>${B.g}</b><small>${esc(B.n)}</small></div><p class="to">給今晚的${esc(I.name)}${e.day?`（第${e.day}夜・${esc(DAYS[e.day-1]||'')}《${esc(e.ch||'')}》）`:''}：</p>${e.letter.map(p=>`<p>${esc(p)}</p>`).join('')}<p class="sig">寄自 城市微光・深夜部屋</p></div></article>`;
 }
 const cardOv=$('#card'),albOv=$('#album');
 function openCard(e,fresh,saved){
   const B=BADGES[e.badge]||BADGES.care;
-  cardOv.innerHTML=`<div class="wrap">${cardHTML(e)}<p class="award">${fresh?`獲得心靈徽章《${esc(B.n)}》`+(saved?'，已收進記憶相簿。':'。（這台裝置的儲存空間不足，這張暫時無法存進相簿）'):`《${esc(B.n)}》`}</p>
-   <div class="cta">${fresh?'<button class="btn pri" data-c="again" type="button">再過一晚</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>':'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
+  cardOv.innerHTML=`<div class="wrap">${cardHTML(e)}<p class="award">${fresh&&S.fin?'<b>《'+esc(ID[S.id].name)+'》的一週・完結</b><br>':''}${fresh?`獲得心靈徽章《${esc(B.n)}》`+(saved?'，已收進記憶相簿。':'。（這台裝置的儲存空間不足，這張暫時無法存進相簿）'):`《${esc(B.n)}》`}</p>
+   <div class="cta">${fresh?`<button class="btn pri" data-c="again" type="button">${S.next&&S.next.done?'這一週完結了・從週一重新開始':`迎接下一夜（${DAYS[(S.next?S.next.day:1)-1]}）`}</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>`:'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
   cardOv.classList.add('on');cardOv.scrollTop=0;cardOv.querySelector('.btn')?.focus({preventScroll:true});
   if(fresh)SND.tone(523,.04,1.6),setTimeout(()=>SND.tone(784,.035,2),220);
 }
 cardOv.addEventListener('click',ev=>{const c=ev.target.closest('[data-c]')?.dataset.c;if(!c)return;SND.blip();cardOv.classList.remove('on');
-  if(c==='again')newNight(S.id);else if(c==='album')openAlbum();else if(c==='title')toTitle();else if(c==='back')openAlbum()});
+  if(c==='again')prologue(S.id);else if(c==='album')openAlbum();else if(c==='title')toTitle();else if(c==='back')openAlbum()});
 function openAlbum(){
   const a=load(),got=new Set(a.map(x=>x.badge));
   albOv.innerHTML=`<div class="wrap"><div class="ahead"><h2>記憶相簿</h2><button class="btn" data-a="close" type="button">關閉</button></div>
@@ -549,13 +1060,13 @@ function openAlbum(){
   albOv.classList.add('on');albOv.scrollTop=0;
 }
 albOv.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;SND.blip();const v=b.dataset.a;albOv.classList.remove('on');if(v!=='close'){const e=load()[+v];if(e)openCard(e,false)}});
-function toTitle(){S.id=null;S.ended=false;S.ap=4;hud();buildHS();cardOv.classList.remove('on');albOv.classList.remove('on');$('#title').classList.add('on');panel.innerHTML='';
+function toTitle(){idCards();S.id=null;S.day=0;S.ended=false;S.scene='title';S.fadeT=0;initStreet(true);document.body.classList.remove('pro');S.ap=4;hud();buildHS();cardOv.classList.remove('on');albOv.classList.remove('on');$('#title').classList.add('on');panel.innerHTML='';
   $('#openAlbum').textContent=`記憶相簿（${load().length}）`}
-$('#ids').innerHTML=Object.entries(ID).map(([k,I])=>`<button class="idc" type="button" data-id="${k}"><span class="ic" style="--c:${I.c}">${I.g}</span><b>${I.name}</b><em>${I.sub}</em><span>${I.line}</span></button>`).join('');
-$('#ids').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;SND.blip();$('#title').classList.remove('on');newNight(b.dataset.id)});
+function idCards(){$('#ids').innerHTML=Object.entries(ID).map(([k,I])=>{const p=progOf(k),st=p.done?'一週完結・再玩一次從週一開始':p.day>1?`接續：第 ${p.day} 夜・${DAYS[p.day-1]}《${STORY[k][p.day-1].t}》`:`第 1 夜・週一《${STORY[k][0].t}》`;return `<button class="idc" type="button" data-id="${k}"><span class="ic" style="--c:${I.c}">${I.g}</span><b>${I.name}</b><em>${I.sub}</em><span>${I.line}</span><span class="pg">${esc(st)}</span></button>`}).join('')}
+$('#ids').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;SND.blip();$('#title').classList.remove('on');prologue(b.dataset.id)});
 $('#openAlbum').addEventListener('click',()=>openAlbum());
 $('#snd').addEventListener('click',()=>{SND.set((SND.mode+1)%3);if(S.id&&panel.querySelector('.chip.on'))win()});
-$('#home').addEventListener('click',()=>{if(!S.id||S.ended)return toTitle();
+$('#home').addEventListener('click',()=>{if(!S.id||S.ended||S.scene!=='room')return toTitle();
   show('要回到主畫面嗎？','今晚還沒結束，現在離開的話，這一晚不會寫成明信片。',[{l:'回到主畫面',cls:'pri',fn:()=>toTitle()},{l:'留在房間',cls:'ghost',fn:()=>idle()}])});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(albOv.classList.contains('on'))albOv.classList.remove('on');else if(cardOv.classList.contains('on')&&!S.ended)cardOv.classList.remove('on')}});
 
