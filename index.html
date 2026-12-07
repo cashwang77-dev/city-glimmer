@@ -21,6 +21,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stage{position:relative;overflow:hidden;touch-action:manipulation}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hs{position:absolute;inset:0}
+#sub{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);max-width:min(86%,640px);padding:8px 16px;border-radius:10px;background:rgba(10,8,20,.62);color:#fff6ea;font-size:clamp(14px,1.9vw,18px);line-height:1.6;letter-spacing:.06em;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;white-space:pre-line}
+#sub.on{opacity:1}
+#bub{position:absolute;inset:0;pointer-events:none}
+.bub{position:absolute;transform:translate(-50%,-100%);padding:4px 10px;border-radius:12px;background:#fffaf2;color:#2a2030;font-size:13px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);animation:bubIn 2.8s ease forwards}
+.bub::after{content:'';position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fffaf2;border-bottom:0}
+@keyframes bubIn{0%{opacity:0;margin-top:6px}10%,80%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-6px}}
+#stage.tap{cursor:pointer}
 .hs{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:4px;min-width:48px;min-height:48px}
 .hs .dot{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#fff7ea 0,#ffc59e 45%,rgba(255,180,138,0) 72%);animation:breathe 2.8s ease-in-out infinite}
 .hs .lb{font-size:13px;line-height:1.25;padding:3px 10px;border-radius:999px;background:rgba(20,14,28,.74);border:1px solid var(--line);white-space:nowrap;backdrop-filter:blur(4px)}
@@ -118,6 +125,8 @@ label.meta{display:block}
   <div id="stage">
     <canvas id="cv" aria-label="深夜房間的插畫"></canvas>
     <div id="hs"></div>
+    <div id="bub"></div>
+    <div id="sub" aria-live="polite"></div>
     <div id="hud">
       <span class="pill" id="clock">20:00</span>
       <span class="pill">精力 <span class="ap" id="ap"></span></span>
@@ -504,7 +513,7 @@ function weekTone(ph){const c={};if(!ph.some(Boolean))return 'blank';ph.forEach(
 /* ================= 狀態 ================= */
 const S={id:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20,scene:'title',fade:0,fadeT:0,ptime:'18:42'};
 const hh=()=>20+(4-S.ap);
-function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,scene:'room',fadeT:0});document.body.classList.remove('pro');buildHS();hud();
+function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,scene:'room',fadeT:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
   const C=D(),pv=progOf(id).ph[S.day-2],re=S.day>1&&C.re&&C.re[pv]?C.re[pv]+'\n\n':'';if(S.day>1&&!C.ev)S.evDone=true;
   show(`第${S.day}夜・${DAYS[S.day-1]}《${C.t}》`,(S.day>1?re+C.intro:ID[id].intro)+'\n\n房間裡有幾樣東西正微微發著光。想先做什麼都可以，床鋪也隨時可以讓今晚提早結束。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);}
 function spend(kind,tag,w,frag){S.ap--;S.log.push({kind,tag,w:w||1,frag});hud();}
@@ -523,10 +532,13 @@ const SND={ac:null,mode:0,
     this.gN=ac.createGain();this.gN.gain.value=0;this.gN.connect(this.master);
     const n1=flt('lowpass',260);src(bb).connect(n1);n1.connect(this.gN);
     const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.06;lg.gain.value=.12;lfo.connect(lg);lg.connect(this.gN.gain);lfo.start();
-    this.set(this.mode);},
+    this.gA=ac.createGain();this.gA.gain.value=0;this.gA.connect(this.master);this.fA=flt('lowpass',300);src(bb).connect(this.fA);this.fA.connect(this.gA);
+    this.set(this.mode);this.amb(this.ak);},
   set(m){this.mode=m;this.unlock();if(!this.ac)return;const t=this.ac.currentTime;this.gR.gain.setTargetAtTime(m===1?.32:0,t,.6);this.gN.gain.setTargetAtTime(m===2?.55:0,t,.8);
     if(m===1)S.rain=true;$('#snd').textContent='環境音：'+['關閉','城市微雨','深夜白噪音'][m];},
   tone(f,v,d){if(!this.ac||this.ac.state!=='running')return;const t=this.ac.currentTime,o=this.ac.createOscillator(),g=this.ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+.05)},
+  ak:null,amb(k){this.ak=k;if(!this.ac)return;const t=this.ac.currentTime,c={office:[170,.22],train:[340,.75],street:[900,.16]}[k]||[300,0];this.fA.frequency.setTargetAtTime(c[0],t,.4);this.gA.gain.setTargetAtTime(c[1],t,.8)},
+  chime(){this.tone(659,.05,.7);setTimeout(()=>this.tone(523,.05,.9),380)},
   blip(){this.tone(pick([523,587,659,784]),.05,.6)},
   ping(){this.tone(pick([1175,1319,1568]),.025,.22)},
   key(){this.tone(1800+Math.random()*900,.006,.03)},
@@ -695,83 +707,167 @@ function sceneRoom(t,dt){
   if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&S.ap<=0)continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
 }
 
-/* ================= 序章一：加班的辦公室 ================= */
-const OF={busy:0,quiet:0,shut:0,pops:[],next:0,nk:0,buzz:-9999,c1:{x:58,go:0},c2:{x:108}};
+/* ================= 共用：畫面字幕、同事對話泡泡、多邊形、半身像 ================= */
+const subEl=$('#sub'),bubEl=$('#bub');let subT=0;
+function sub(t){clearInterval(subT);if(!t){subEl.classList.remove('on');subEl.textContent='';return}subEl.textContent='';subEl.classList.add('on');let i=0;subT=setInterval(()=>{i++;subEl.textContent=t.slice(0,i);if(i>=t.length)clearInterval(subT)},45)}
+function bub(x,y,t){const b=document.createElement('div');b.className='bub';b.textContent=t;b.style.left=(L.ox+x*4*L.s)+'px';b.style.top=(L.oy+y*4*L.s)+'px';bubEl.appendChild(b);setTimeout(()=>b.remove(),2800)}
+function poly(pts,c){let y0=1e9,y1=-1e9;for(const p of pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}ctx.fillStyle=c;
+  for(let y=Math.ceil(y0);y<y1;y++){const yc=y+.5,xs=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=yc&&b[1]>yc)||(b[1]<=yc&&a[1]>yc))xs.push(a[0]+(yc-a[1])/(b[1]-a[1])*(b[0]-a[0]))}
+    xs.sort((p,q)=>p-q);for(let k=0;k+1<xs.length;k+=2){const xa=Math.round(xs[k]),xb=Math.round(xs[k+1]);if(xb>xa)ctx.fillRect(xa,y,xb-xa,1)}}}
+// 大一號的半身像（頭 10×11，肩寬 28）：捷運對座的乘客、玻璃上的自己
+function bust(x,top,o){
+  const sk=o.skin||'#e8b896',hr=o.hair||'#2a2030',co=o.coat||'#55607a',h0=x-5+(o.tilt||0),hl=o.long?13:6;
+  poly([[x-12,top+15],[x+12,top+15],[x+15,top+21],[x+16,top+42],[x-16,top+42],[x-15,top+21]],co);
+  R(x-12,top+15,24,1,lt(co,.16));R(x-15,top+22,1,20,dk(co,.2));R(x+15,top+22,1,20,dk(co,.25));
+  R(x-2,top+13,4,3,dk(sk,.12));R(x-4,top+15,8,2,lt(co,.35));
+  R(h0,top+2,10,11,sk);R(h0+8,top+3,2,10,dk(sk,.08));R(h0-1,top,12,4,hr);R(h0,top-1,10,1,hr);R(h0-1,top+3,2,hl,hr);R(h0+9,top+3,2,hl,hr);
+  if(o.sleep){R(h0+2,top+8,2,1,dk(sk,.4));R(h0+6,top+8,2,1,dk(sk,.4))}
+  else{const ey=top+(o.down?8:7);R(h0+2,ey,2,1,'#2a2028');R(h0+6,ey,2,1,'#2a2028')}
+  R(h0+4,top+11,2,1,dk(sk,.2));if(o.ear){R(h0+9,top+7,1,3,'#f4f4f4');R(h0+8,top+9,1,4,'rgba(244,244,244,.6)')}
+  if(o.ph){R(x-7,top+29,14,5,dk(co,.25));R(x-3,top+24,6,9,'#16181f');R(x-2,top+25,4,7,'#a8dcff');R(x-7,top+29,3,4,sk);R(x+4,top+29,3,4,sk);light(x,top+10,13,'#8fc4ff',.34)}
+}
+// 縮小版半身像：辦公室隔板後的同事（s=1 遠排、s=2 近排）
+function mini(x,top,s,co,hr,lg){R(x-4*s,top+4*s,8*s,5*s,co);R(x-4*s,top+4*s,8*s,1,lt(co,.15));R(x-2*s,top,4*s,4*s,'#e2b090');R(x-2*s,top-1,4*s,s+1,hr);R(x-2*s,top,1,lg?4*s:2*s,hr);R(x+2*s-1,top,1,lg?4*s:2*s,hr)}
+
+/* ================= 序章一：加班的辦公室（第一人稱：自己的座位） ================= */
+const OF={prog:0,typing:0,sent:0,shut:0,tk:-9999,pops:[],next:0,buzz:-9999,lights:3,unread:0};
 const OBLD=[];(function(){let x=-200;while(x<460){const w=10+rng()*16|0,h=14+rng()*36|0,win=[];for(let y=2;y<h-1;y+=3)for(let i=1;i<w-1;i+=2)win.push({x:i,y,r:rng()});OBLD.push({x,w,h,win});x+=w+1}})();
+const COL=[{x:16,r:1,c:'#6a7a9a',h:'#3a2a28',at:.1,s:'我先走囉～'},{x:236,r:1,c:'#7a5a7a',h:'#3a2430',l:1,at:.24,s:'明天見！'},{x:40,r:0,c:'#8a6a5a',h:'#1e1a22',l:1,at:.4,s:'辛苦了，別太晚'},
+  {x:212,r:0,c:'#5a7a6a',h:'#2a2030',at:.56,s:'先閃了～'},{x:-14,r:0,c:'#4a5a8a',h:'#3a2a20',at:.72,s:'掰掰'},{x:268,r:0,c:'#9a7a6a',h:'#2a1e20',l:1,at:.88,s:'你還不走喔？'},{x:-46,r:1,c:'#5a5a6a',h:'#1e1a22',at:.18,s:'下班囉'},{x:292,r:1,c:'#6a8a9a',h:'#3a2a28',at:.33,s:'先走了'}];
 function sceneOffice(t,dt){
-  const W=V.x1-V.x0,sh=OF.shut,off=sh&&t-sh>700;
-  R(V.x0,V.y0,W,22-V.y0,'#161924');R(V.x0,21,W,1,'#0e1018');
-  ctx.drawImage(dgrad(W,62,['#0b0d24','#141640','#221f4c','#2e2552','#3a2a58']),V.x0,22);
-  for(const b of OBLD){if(b.x+b.w<V.x0||b.x>V.x1)continue;const top=84-b.h;R(b.x,top,b.w,b.h,'#1a1a30');R(b.x,top,b.w,1,'#26264a');for(const q of b.win)if(q.r>.6)R(b.x+q.x,top+q.y,1,1,q.r>.9?'#e8f0ff':'#ffd79a')}
-  for(let x=Math.floor(V.x0/50)*50;x<V.x1;x+=50){R(x,22,3,62,'#2c3040');R(x+1,22,1,62,'#3a4054')}
-  const reach=sh?(t-sh>2400?-1:0):OF.busy?1:2;
-  for(let k=Math.floor((V.x0-34)/44);k*44+4<V.x1;k++){const x=k*44+4,on=Math.abs(k-3)<=reach;R(x,6,30,3,on?'#eef4ff':'#353a4a');R(x,9,30,1,'#22252f');if(on)light(x+15,16,40,'#cfdcff',.13)}
-  box(12,28,22,10,'#101218');ptxt(S.ptime,14,30,'#ff6a5a');light(23,33,12,'#ff6a5a',.12);
-  R(V.x0,84,W,34,'#252838');R(V.x0,84,W,2,'#323648');
-  ctx.drawImage(dgrad(W,V.y1-118,['#2c3042','#343a4e','#2c3042','#343a4e','#2a2e40']),V.x0,118);
-  const c1=OF.c1;if(OF.busy||sh)c1.go=1;
-  if(!c1.go)person(c1.x,112,{sit:1,type:1,f:Math.floor(t/170)%2,coat:'#6a7a9a',hair:'#3a2a28'});
-  for(let x=Math.floor((V.x0-50)/50)*50;x<V.x1;x+=50){
-    const on=x===50&&!c1.go;R(x+14,86,18,11,'#1c1f28');R(x+15,87,16,9,on?'#8fb0e8':'#14161e');if(on)light(x+23,92,16,'#8fb0e8',.25);R(x+22,96,2,1,'#1c1f28');
-    R(x+2,96,46,22,'#454b62');R(x+2,96,46,2,'#5e6580');R(x+2,117,46,1,'#2a2e3c');R(x+47,96,1,22,'#353a4e')}
-  if(c1.go&&c1.x>V.x0-12){c1.x-=.026*dt;person(c1.x,124,{walk:1,dir:-1,f:Math.floor(t/130)%4,coat:'#6a7a9a',hair:'#3a2a28',bag:'#4a3a32'})}
-  const c2=OF.c2;if(c2.x>V.x0-12){c2.x-=.024*dt;person(c2.x,125,{walk:1,dir:-1,f:Math.floor(t/140)%4,coat:'#8a6a5a',hair:'#1e1a22',long:1,bag:'#2a2a3a'})}
-  // 自己的座位
-  R(127,110,3,18,'#23262f');R(124,126,16,3,'#23262f');R(131,129,2,8,'#1b1d24');R(126,137,12,1,'#1b1d24');
-  person(137,134,{sit:1,type:!sh,f:Math.floor(t/95)%2,...me()});
-  R(110,124,108,3,'#7a7f92');R(110,124,108,1,'#9a9fb2');R(110,127,108,32,'#40445a');R(110,127,108,1,'#2c2f3e');for(let x=114;x<216;x+=20)R(x,131,1,24,'#383c50');
-  box(150,98,32,23,'#1b1e27');R(152,100,28,18,off?'#0e1016':'#a9c6ff');
-  if(!off){for(let i=0;i<5;i++)R(154,102+i*3,4+((i*7+Math.floor(t/350))%5)*4,1,'#5a74b8');R(170,114,8,2,'#e0524a')}
-  R(164,121,4,3,'#2a2d38');R(160,123,12,1,'#2a2d38');R(150,98,3,3,'#f3d36b');R(179,99,3,3,'#f39a9a');R(150,102,3,3,'#9fe3d0');
-  R(144,122,18,2,'#cfd3de');R(145,122,16,1,'#e8ebf2');
-  box(188,114,15,10,'#e8e4d8');R(190,116,9,1,'#b0aa9a');R(190,118,11,1,'#b0aa9a');box(190,108,12,6,'#f2efe6');box(189,104,13,4,'#e0dccc');
-  box(118,117,5,7,'#d97f6a');R(123,119,1,3,'#d97f6a');
-  const bz=t-OF.buzz<260?Math.floor(t/40)%2:0;R(205+bz,121,8,3,'#22242e');if(t-OF.buzz<1600&&!off){R(206+bz,121,6,2,'#bff3e2');light(209,122,8,'#9fe3d0',.4)}
-  // 一直跳出來的通知
-  if(!sh&&(!OF.quiet||t<OF.quiet)&&t>OF.next&&OF.pops.length<14){OF.pops.push({x:138+Math.random()*48|0,y:80+Math.random()*24|0,t0:t,c:pick(['#e0524a','#3a7ac8','#3fae7a','#e0a040'])});OF.next=t+(OF.busy?360:950)*(.6+Math.random()*.8);OF.buzz=t;SND.ping()}
-  OF.pops=OF.pops.filter(p=>t-p.t0<2800&&!(sh&&t-sh>300));
-  for(const p of OF.pops){const yy=p.y-Math.floor((t-p.t0)/700);box(p.x,yy,15,9,'#f4f6fb');R(p.x,yy,15,2,p.c);R(p.x+2,yy+4,9,1,'#9aa3b5');R(p.x+2,yy+6,6,1,'#c0c6d4');R(p.x+13,yy-2,3,3,'#e0524a')}
-  if(!sh&&t>OF.nk){SND.key();OF.nk=t+60+Math.random()*150}
-  if(!off){light(166,108,46,'#a9c6ff',.3);light(140,112,12,'#a9c6ff',.2)}
-  R(V.x0,V.y0,W,V.y1-V.y0,`rgba(8,8,24,${sh?Math.min(.45,.18+(t-sh)/6000).toFixed(3):.18})`);
+  const W=V.x1-V.x0,sh=OF.shut,off=sh&&t-sh>450,typing=t-OF.tk<240,me_=me();
+  // 天花板＋三排燈管（由遠而近一排排熄掉）
+  R(V.x0,V.y0,W,24-V.y0,'#1b1e28');for(let x=Math.floor(V.x0/24)*24;x<V.x1;x+=24)R(x,V.y0,1,24-V.y0,'#20232d');R(V.x0,10,W,1,'#20232d');R(V.x0,18,W,1,'#20232d');
+  for(const [y,w,h,sp,ri] of [[21,14,1,26,0],[15,24,2,42,1],[4,40,3,64,2]]){const on=ri>=3-OF.lights;
+    for(let k=-9;k<=9;k++){const cx=125+k*sp;if(cx+w<V.x0||cx-w>V.x1)continue;R(cx-w/2,y,w,h,on?'#f2f6ff':'#30343f');if(on){R(cx-w/2,y+h,w,1,'#9aa4bc');light(cx,y+8,w*1.1,'#dde6ff',.09)}}}
+  // 遠方的窗牆：夜景與半拉的百葉窗
+  ctx.drawImage(dgrad(W,38,['#0b0d24','#16183f','#271f4d','#3a2a58']),V.x0,24);
+  for(const b of OBLD){if(b.x+b.w<V.x0||b.x>V.x1)continue;const top=62-Math.round(b.h*.75);R(b.x,top,b.w,62-top,'#1a1a30');for(const q of b.win)if(q.r>.58&&top+q.y<61)R(b.x+q.x,top+q.y,1,1,q.r>.9?'#e8f0ff':'#ffd79a')}
+  for(let x=Math.floor(V.x0/34)*34;x<V.x1;x+=34){R(x,24,2,38,'#262a38');if(hash(x)>.4)for(let y=25;y<25+hash(x+1)*16;y+=2)R(x+2,y,32,1,'rgba(150,160,185,.45)')}
+  // 遠排：同事與隔板
+  const near=(t0,c)=>{if(!c.t0)return [0,0];const e=t-c.t0,up=Math.min(1,e/400),mv=Math.max(0,e-450)*.03;return [Math.round(up*3),(c.x<125?-1:1)*mv]};
+  for(const c of COL.filter(c=>c.r)){const [u,dx]=near(0,c);if(c.x+dx<V.x0-12||c.x+dx>V.x1+12)continue;if(!c.t0)light(c.x+4,58,8,'#a9c6ff',.25);mini(c.x+dx,55-u,1,c.c,c.h,c.l);if(!c.t0||t-c.t0<500){R(c.x+5,57,6,5,'#1c1f28')}}
+  R(V.x0,61,W,11,'#4a5266');R(V.x0,61,W,1,'#6c758a');for(let x=Math.floor(V.x0/28)*28;x<V.x1;x+=28)R(x,61,1,11,'#3c4357');
+  ctx.drawImage(dgrad(W,10,['#2b2f3d','#343949']),V.x0,72);
+  // 近排：同事（從隔板上露出頭）
+  for(const c of COL.filter(c=>!c.r)){const [u,dx]=near(0,c);if(c.x+dx<V.x0-16||c.x+dx>V.x1+16)continue;if(!c.t0)light(c.x+8,74,14,'#a9c6ff',.28);mini(c.x+dx,70-u*2,2,c.c,c.h,c.l);if(!c.t0||t-c.t0<500){box(c.x+9,72,12,10,'#15171e')}}
+  // 自己的隔板與釘在上面的東西
+  R(V.x0,82,W,26,'#4c5569');for(let y=84;y<108;y+=3)for(let x=Math.floor(V.x0/4)*4+(y%2)*2;x<V.x1;x+=4)R(x,y,1,1,'#555e73');R(V.x0,82,W,2,'#727c92');R(V.x0,84,W,1,'#3a4154');
+  box(194,86,22,14,'#f2efe6');
+  if(S.id==='family'){R(196,88,18,10,'#ffffff');circ(200,91,2,'#f3c64a');R(204,93,1,4,'#e0524a');R(208,93,1,4,'#3a7ac8');R(203,92,3,1,'#e0524a');R(207,92,3,1,'#3a7ac8');R(196,97,18,1,'#7fc39a')}
+  else if(S.id==='couple'){R(196,88,18,9,'#8fa7c9');circ(201,92,2,'#e8b896');circ(208,92,2,'#e8b896');R(199,90,4,1,'#3a2420');R(206,90,4,1,'#1e1a22');R(196,95,18,2,'#d4b8a8')}
+  else if(S.id==='migrant'){R(196,88,18,6,'#9fd0e0');R(196,94,18,4,'#3a8aa8');poly([[198,94],[203,89],[208,94]],'#5a8a6a');R(212,89,2,2,'#f3d36b')}
+  else{R(196,88,18,10,'#f7d6dc');for(let i=0;i<4;i++)R(198,90+i*2,i===3?8:13,1,'#c88a96');R(212,87,2,2,'#e0524a')}
+  box(30,88,12,12,'#f3d36b');R(32,91,8,1,'#b89a3a');R(32,94,6,1,'#b89a3a');box(44,86,10,9,'#9fe3d0');R(46,89,6,1,'#5a9a8a');
+  // 桌面
+  ctx.drawImage(dgrad(W,V.y1-108,['#8a8d99','#7a7d89','#6b6e7a','#5d606b']),V.x0,108);R(V.x0,108,W,1,'#a2a5b0');
+  for(let x=Math.floor(V.x0/6)*6;x<V.x1;x+=6)if(hash(x*7)>.7)R(x,112+(hash(x)*50|0),3,1,'rgba(255,255,255,.05)');
+  // 螢幕
+  const mx=66,my=28,mw=118,mh=78,sx0=mx+3,sy0=my+3,sw=mw-6,shh=mh-10;
+  R(119,106,12,8,'#1d1f27');R(120,106,2,8,'#2c2f39');ell(125,115,17,3,'#1d1f27');R(110,113,30,1,'#2c2f39');
+  box(mx,my,mw,mh,'#14161d');R(mx+mw/2-1,my+mh-4,2,1,'#3a3d48');
+  if(!off){
+    R(sx0,sy0,sw,shh,'#e9edf3');R(sx0,sy0,sw,5,'#2f3d58');R(sx0+2,sy0+2,1,1,'#e0524a');R(sx0+4,sy0+2,1,1,'#f3c64a');R(sx0+6,sy0+2,1,1,'#3fae7a');R(sx0+40,sy0+2,32,1,'#8a98b8');
+    R(sx0,sy0+5,20,shh-9,'#d8dfea');for(let i=0;i<9;i++)R(sx0+3,sy0+9+i*5,i===2?14:11,2,i===2?'#7a96c8':'#a9b3c6');
+    const dx=sx0+25,dy=sy0+9,dw=sw-31;R(dx-3,sy0+6,dw+6,shh-11,'#ffffff');R(dx,dy,Math.round(dw*.55),3,'#2f3d58');
+    const N=12,full=OF.prog*N,lw=[.95,.88,.92,.7,.96,.9,.6,.93,.85,.97,.8,.5];
+    for(let i=0;i<N;i++){const f=Math.max(0,Math.min(1,full-i));if(f<=0)break;R(dx,dy+6+i*4,Math.round(dw*lw[i]*f),1,i%4===3?'#6a86c0':'#8c94a6')}
+    if(OF.prog<1&&Math.floor(t/450)%2){const ci=Math.min(N-1,Math.floor(full));R(dx+Math.round(dw*lw[ci]*Math.min(1,full-ci))+1,dy+5+ci*4,1,3,'#2f3d58')}
+    R(dx,sy0+shh-8,dw,2,'#dfe4ec');R(dx,sy0+shh-8,Math.round(dw*OF.prog),2,OF.sent?'#3fae7a':'#3a7ac8');
+    R(sx0,sy0+shh-4,sw,4,'#1c2230');for(let i=0;i<6;i++)R(sx0+4+i*7,sy0+shh-3,4,2,['#3a7ac8','#e0a040','#7fc39a','#3fae7a','#c084a8','#9aa3b5'][i]);
+    if(OF.unread>0)R(sx0+28,sy0+shh-5,3,3,'#e0524a');
+    if(OF.sent){const e=t-OF.sent;if(e<2600){box(sx0+40,sy0+24,32,16,'#ffffff');circ(sx0+56,sy0+30,3,'#3fae7a');R(sx0+55,sy0+30,1,1,'#ffffff');R(sx0+56,sy0+31,2,1,'#ffffff');R(sx0+46,sy0+36,20,1,'#9aa3b5')}}
+    // 一直跳出來的通知
+    if(OF.typing&&t>OF.next){OF.pops.push({t0:t,c:pick(['#3fae7a','#3a7ac8','#e0a040','#c084a8'])});if(OF.pops.length>3)OF.pops.shift();OF.next=t+1300+Math.random()*1500;OF.buzz=t;OF.unread++;SND.ping()}
+    OF.pops=OF.pops.filter(p=>t-p.t0<4200&&!OF.sent);
+    OF.pops.forEach((p,i)=>{const sl=Math.max(0,1-(t-p.t0)/220),x=sx0+sw-40+Math.round(sl*44),y=sy0+shh-17-(OF.pops.length-1-i)*12;
+      box(x,y,38,11,'#fafbfd');R(x,y,2,11,p.c);circ(x+6,y+5,2,p.c);R(x+11,y+3,18,1,'#4a5266');R(x+11,y+6,24,1,'#aab2c2');R(x+11,y+8,14,1,'#c8cdd8')});
+    light(125,66,70,'#c4d6ff',.16);light(125,122,60,'#c4d6ff',.14,.45);
+  }else{R(sx0,sy0,sw,shh,'#08090d');ctx.save();ctx.beginPath();ctx.rect(sx0,sy0,sw,shh);ctx.clip();ctx.globalAlpha=.16;bust(125,48,{...me_,skin:'#9a8a90'});ctx.globalAlpha=1;ctx.restore();
+    R(sx0+12,sy0+3,40,1,'rgba(255,255,255,.07)');R(sx0+60,sy0+3,24,1,'rgba(255,255,255,.05)')}
+  // 便利貼
+  R(mx-3,my+6,9,9,'#f3d36b');R(mx-1,my+9,5,1,'#b89a3a');R(mx-1,my+11,4,1,'#b89a3a');R(mx+mw-5,my+44,8,8,'#f7a8b8');R(mx+mw-3,my+47,4,1,'#b8687a');
+  // 文件、馬克杯、手搖飲、手機
+  box(10,130,40,7,'#e0a040');box(12,125,36,6,'#f2efe6');R(14,127,30,1,'#c8c2b0');box(14,121,32,5,'#e8e4d8');
+  box(34,108,13,17,'#d97f6a');R(35,108,11,2,'#3a2018');R(47,112,3,1,'#d97f6a');R(49,112,1,7,'#d97f6a');R(47,118,3,1,'#d97f6a');R(35,111,1,13,'#e8a090');
+  if(!sh)for(let i=0;i<3;i++){const p=(t*.02+i*13)%26;R(39+i*2+Math.round(Math.sin(t*.004+i)*1.5),106-p,1,1,`rgba(255,255,255,${(.28*(1-p/26)).toFixed(2)})`)}
+  poly([[194,104],[208,104],[206,128],[196,128]],'rgba(230,215,195,.92)');R(196,114,11,14,'#c89a6a');for(let i=0;i<6;i++)R(197+(i*3)%9,124+(i%2)*2,2,2,'#2a1810');
+  R(193,103,16,2,'#f4f4f4');R(203,88,2,16,'#3a7ac8');R(197,116,8,5,'#ffffff');R(199,118,4,1,'#c84a3a');R(195,108,1,1,'#ffffff');R(206,111,1,1,'#ffffff');
+  const bz=t-OF.buzz<300?Math.floor(t/40)%2:0,lit=t-OF.buzz<2200&&!sh;
+  poly([[178+bz,142],[196+bz,142],[199+bz,154],[175+bz,154]],'#15171d');if(lit){poly([[180+bz,143],[195+bz,143],[197+bz,153],[178+bz,153]],'#bff3e2');R(181+bz,146,10,1,'#3fae7a');light(187,148,14,'#9fe3d0',.35)}
+  // 鍵盤與雙手
+  poly([[86,124],[164,124],[171,143],[79,143]],'#23252d');
+  for(let r=0;r<4;r++){const y=126+r*4,xl=Math.round(87-r*1.6),xr=Math.round(163+r*1.6);for(let x=xl;x<xr-3;x+=6){const ww=r===3&&x>xl+18&&x<xr-30?0:4;if(!ww)continue;R(x,y,ww,3,'#454852');R(x,y,ww,1,'#5c606c')}if(r===3){R(xl+24,y,xr-xl-52,3,'#454852');R(xl+24,y,xr-xl-52,1,'#5c606c')}}
+  const co=dk(me_.coat,.32),sk='#e8b896',fl=typing?Math.floor(t/60)%2:0,fr=typing?1-fl:0;
+  poly([[46,V.y1+2],[78,V.y1+2],[106,140],[90,132]],co);poly([[48,V.y1+2],[56,V.y1+2],[92,134],[90,132]],lt(co,.12));R(87,129,6,7,'#eef0f4');
+  R(91,128,16,9,sk);R(91,128,16,1,lt(sk,.1));for(let i=0;i<4;i++)R(93+i*4,126-((i+fl)%2)*1,3,3,sk);R(91,135,16,2,dk(sk,.12));
+  poly([[204,V.y1+2],[172,V.y1+2],[144,140],[160,132]],co);poly([[202,V.y1+2],[194,V.y1+2],[158,134],[160,132]],dk(co,.15));R(157,129,6,7,'#eef0f4');
+  R(143,128,16,9,sk);R(143,128,16,1,lt(sk,.1));for(let i=0;i<4;i++)R(144+i*4,126-((i+fr)%2)*1,3,3,sk);R(143,135,16,2,dk(sk,.12));
+  // 整體明暗：燈一排排熄掉
+  const a=.08+(3-OF.lights)*.1+(sh?Math.min(.3,(t-sh)/5000):0);R(V.x0,V.y0,W,V.y1-V.y0,`rgba(8,8,24,${a.toFixed(3)})`);
+  if(OF.lights<3&&!off)light(125,70,80,'#b8ccff',.06);
 }
 
-/* ================= 序章二：下班的捷運車廂 ================= */
-const TR={far:[],near:[],j:0};
-(function(){for(let i=0;i<110;i++)TR.far.push({x:rng()*1200,y:36+rng()*30|0,c:rng()});for(let i=0;i<26;i++)TR.near.push({x:rng()*1200,y:38+rng()*38|0,l:5+rng()*14|0,c:rng()})})();
-const PAX=[[46,'#5a6a7a'],[58,'#8a5a5a',1],[72,'#3a4a3a',0,1],[86,'#7a7090'],[102,'#4a5a8a',1],[146,'#6a5a4a'],[160,'#9a7a6a',1],[176,'#4a4a5a'],[192,'#5a7a7a'],[208,'#7a4a5a',1]];
-const STAND=[[66,'#3a3a4a',1,0],[98,'#6a4a3a',0,1],[150,'#4a6a7a',0,1],[186,'#7a6a8a',1,0,1]];
-const HAIRS=['#2a2030','#3a2a20','#1e1a22','#5a3a2a'];
+/* ================= 序章二：下班的捷運（第一人稱：拉著吊環、看著窗） ================= */
+const TR={far:[],near:[],look:0,lk:0,j:0,spd:1,stop:0,ox:0};
+(function(){for(let i=0;i<120;i++)TR.far.push({x:rng()*1200,y:30+rng()*40|0,c:rng()});for(let i=0;i<30;i++)TR.near.push({x:rng()*1200,y:32+rng()*50|0,l:6+rng()*18|0,c:rng()})})();
+const SEAT=[[-74,'#5a6a7a','#2a2030',{ph:1}],[-46,'#8a5a5a','#3a2a20',{ph:1,long:1}],[-18,'#3a4a3a','#1e1a22',{sleep:1,tilt:1}],[10,'#7a7090','#2a2030',{ph:1,ear:1}],[38,'#4a5a8a','#5a3a2a',{ph:1,long:1}],
+  [72,'#6a5a4a','#1e1a22',{ph:1}],[100,'#9a7a6a','#3a2430',{ph:1,long:1,ear:1}],[128,'#4a4a5a','#2a2030',{sleep:1,tilt:-1}],[156,'#5a7a7a','#3a2a20',{ph:1}],[184,'#7a4a5a','#2a1e20',{ph:1,long:1}],
+  [218,'#5a5a6a','#1e1a22',{ph:1,ear:1}],[246,'#8a7a5a','#2a2030',{ph:1}],[274,'#4a6a7a','#3a2430',{sleep:1,long:1}],[302,'#6a4a6a','#1e1a22',{ph:1}]];
 function outside(x,y,w,h,t){
-  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(dgrad(w,h,['#07081a','#12123a','#2a1f48','#3a2650']),x,y);
-  const span=Math.max(1200,V.x1-V.x0+80),m=v=>((v%span)+span)%span+V.x0-40;
-  for(const d of TR.far){const xx=m(d.x-t*.01);if(xx<x-2||xx>x+w)continue;R(xx,d.y,1,1,d.c>.7?'#ffe0a0':d.c>.4?'#c8a0ff':'#ffb070')}
-  for(const d of TR.near){const xx=m(d.x-t*.16);if(xx+d.l<x||xx>x+w)continue;R(xx,d.y,d.l,1,d.c>.6?'rgba(255,230,180,.85)':'rgba(170,230,255,.7)');R(xx+2,d.y+1,Math.max(1,d.l-4),1,'rgba(255,255,255,.22)')}
-  R(m(-t*.22),y,5,h,'#04040a');R(m(-t*.22+600),y,5,h,'#04040a');
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(dgrad(w,h,['#05061a','#0e1034','#221a44','#33224c']),x,y);
+  const o=TR.ox,span=1200,m=v=>((v%span)+span)%span+V.x0-60;
+  for(const d of TR.far){const xx=m(d.x-o*.012);if(xx<x-2||xx>x+w)continue;R(xx,d.y,1,1,d.c>.7?'#ffe0a0':d.c>.4?'#c8a0ff':'#ffb070')}
+  for(let i=0;i<14;i++){const bx=m(i*90-o*.04),bh=18+(hash(i)*30|0);R(bx,y+h-bh,40,bh,'#120f2a');for(let k=0;k<8;k++)if(hash(i*9+k)>.5)R(bx+3+(k*5)%34,y+h-bh+3+(k*7)%Math.max(4,bh-6),2,2,'#d8a868')}
+  for(const d of TR.near){const xx=m(d.x-o*.2);if(xx+d.l<x||xx>x+w)continue;R(xx,d.y,Math.max(1,Math.round(d.l*TR.spd)),1,d.c>.6?'rgba(255,230,180,.9)':'rgba(170,230,255,.75)')}
+  for(let i=0;i<3;i++)R(m(i*400-o*.3),y,4,h,'#020208');
+  const pa=Math.max(0,1-TR.spd*1.6);if(pa>0){ctx.globalAlpha=pa;R(x,y,w,h,'#7d8a98');R(x,y+4,w,2,'#f4f8ff');for(let i=0;i<6;i++){const px=m(i*200-o*.2);R(px,y,8,h,'#5d6874')}R(x,y+h-14,w,14,'#4a525c');R(x,y+h-15,w,1,'#e8c040');ctx.globalAlpha=1}
   ctx.restore();
 }
 function sceneTrain(t,dt){
-  const W=V.x1-V.x0,j=t%1150<70?1:0;if(j&&!TR.j)SND.clack();TR.j=j;
-  R(V.x0,V.y0,W,V.y1-V.y0,'#9aa59f');R(V.x0,V.y0,W,15-V.y0,'#c9d0c8');R(V.x0,14,W,1,'#7a847e');
-  const k0=Math.floor(V.x0/250)-1,k1=Math.ceil(V.x1/250);
-  for(let k=k0;k<=k1;k++){const b=k*250;
-    for(const lx of [40,98,150,200])R(b+lx,5,30,3,'#f6fbff');
-    box(b,24,30,110,'#b9c2bc');R(b+15,24,1,110,'#5a6460');for(const wx of [5,18]){R(b+wx-1,33,10,40,'#5a6460');outside(b+wx,34,8,38,t)}
-    for(const wx of [38,138]){R(b+wx-2,32,78,50,'#6a7470');outside(b+wx,34,74,46,t);R(b+wx,34,74,1,'rgba(255,255,255,.08)');R(b+wx+36,34,2,46,'#4a524e')}
-    box(b+2,16,26,7,'#f0f0ea');R(b+4,19,22,1,'#3fae7a');for(let i=0;i<5;i++)R(b+5+i*5,18,1,3,i===2&&Math.floor(t/400)%2?'#e0524a':'#3fae7a');
-    box(b+40,17,34,10,'#e7a3b0');R(b+43,19,10,6,'#fff3f0');box(b+78,17,32,10,'#9fd0e0');R(b+96,19,10,6,'#ffffff');box(b+140,17,30,10,'#f3d58a');box(b+174,17,38,10,'#b6a3e7');R(b+177,19,14,2,'#ffffff');
-    box(b+34,84,180,27,'#3f6e82');for(let i=0;i<10;i++)R(b+36+i*18,86,1,23,'#36606f');box(b+34,111,180,5,'#4f86a0');R(b+34,116,180,18,'#2a3438');
-    R(b+33,24,2,110,'#d0d6d8');R(b+214,24,2,110,'#d0d6d8')}
-  R(V.x0,30,W,1,'#d0d6d8');R(V.x0,134,W,V.y1-134,'#686c6e');R(V.x0,134,W,1,'#8a8e90');for(let x=Math.floor(V.x0/20)*20;x<V.x1;x+=20)R(x,142,10,1,'#5a5e60');
-  ctx.save();ctx.translate(0,j);
-  for(let x=Math.floor(V.x0/14)*14+6;x<V.x1;x+=14){const sw=Math.round(Math.sin(t*.0021+x*.3)*1.2);ln(x,31,x+sw,37,'#5a5e60');R(x+sw-1,38,3,1,'#e8e4d0');R(x+sw-1,41,3,1,'#e8e4d0');R(x+sw-1,38,1,4,'#e8e4d0');R(x+sw+1,38,1,4,'#e8e4d0')}
-  for(let k=k0;k<=k1;k++){const b=k*250;PAX.forEach(([dx,co,lg,sl],i)=>personF(b+dx,123,{sit:1,coat:co,hair:HAIRS[i%4],long:lg,ph:!sl,down:1,sleep:sl,tilt:sl?1:0}))}
-  for(let k=k0;k<=k1;k++){const b=k*250;STAND.forEach(([dx,co,ph,up,lg],i)=>personF(b+dx,148,{coat:co,hair:HAIRS[(i+1)%4],ph,up,down:1,long:lg}))}
-  person(38,148,{dir:-1,hold:1,...me()});
-  R(20,47,5,1,'rgba(235,225,255,.1)');R(20,48,4,5,'rgba(235,225,255,.16)');R(19,53,6,9,'rgba(235,225,255,.08)');
+  const W=V.x1-V.x0;TR.lk+=(TR.look-TR.lk)*Math.min(1,dt*.004);TR.spd+=((TR.stop?0:1)-TR.spd)*Math.min(1,dt*.0011);TR.ox+=dt*TR.spd;
+  const j=TR.spd>.3&&TR.ox%1150<70?1:0;if(j&&!TR.j)SND.clack();TR.j=j;
+  const sw=Math.round(Math.sin(t*.0013)*TR.spd);
+  ctx.save();ctx.translate(sw,j);
+  // 車廂內壁、天花板燈條、廣告
+  ctx.drawImage(dgrad(W+4,V.y1-V.y0,['#cfd5d9','#bfc6cb','#a9b1b7','#8a9399']),V.x0-2,V.y0);
+  R(V.x0-2,V.y0,W+4,9-V.y0,'#e2e6e9');R(V.x0-2,3,W+4,2,'#ffffff');R(V.x0-2,8,W+4,1,'#b8bec3');
+  const k0=Math.floor((V.x0-200)/150),k1=Math.ceil((V.x1+40)/150);
+  for(let k=k0;k<=k1;k++){const b=k*150,ads=[['#e7a3b0','#fff3f0'],['#9fd0e0','#ffffff'],['#f3d58a','#b85a3a'],['#b6a3e7','#ffffff']][((k%4)+4)%4];
+    box(b+66,11,52,11,ads[0]);R(b+70,14,16,5,ads[1]);R(b+90,14,22,1,ads[1]);R(b+90,17,14,1,ads[1]);box(b+124,12,22,9,'#f0f0ea');R(b+126,15,18,1,'#3fae7a');for(let i=0;i<4;i++)R(b+127+i*5,14,1,3,i===1&&Math.floor(t/400)%2?'#e0524a':'#3fae7a');
+    // 車窗
+    const wx=b+60,ww=130;R(wx-3,24,ww+6,72,'#6d767c');R(wx-2,25,ww+4,1,'#8a9399');outside(wx,27,ww,66,t);
+    ctx.save();ctx.beginPath();ctx.rect(wx,27,ww,66);ctx.clip();
+    R(wx,30,ww,1,'rgba(255,255,255,.16)');R(wx,31,ww,1,'rgba(255,255,255,.06)');
+    for(const [dx,co] of [[18,'#4a5060'],[50,'#6a5a4a'],[96,'#5a4a6a']])if(k!==0||Math.abs(dx-65)>30){ctx.globalAlpha=.1;bust(wx+dx,44,{coat:co,hair:'#1e1a22',down:1});ctx.globalAlpha=1}
+    if(k===0){ctx.globalAlpha=.1+.32*TR.lk;bust(125,38,{...me(),skin:'#d8c4b8'});ctx.globalAlpha=1}
+    ctx.restore();R(wx+ww/2-1,27,2,66,'#5d666c');
+    // 窗間的柱子與扶桿
+    R(b+193,24,14,100,'#b3bbc1');R(b+199,V.y0,3,V.y1-V.y0,'#d8dee2');R(b+200,V.y0,1,V.y1-V.y0,'#f4f8fa')}
+  // 椅背、對座乘客、座墊
+  R(V.x0-2,93,W+4,16,'#8d969c');R(V.x0-2,93,W+4,1,'#a4adb3');
+  for(const [dx,co,hr,o] of SEAT){if(dx<V.x0-20||dx>V.x1+20)continue;bust(dx,72,{coat:co,hair:hr,down:1,...o})}
+  R(V.x0-2,112,W+4,8,'#2e5e80');R(V.x0-2,112,W+4,1,'#4f86a6');for(let x=Math.floor(V.x0/28)*28-14;x<V.x1;x+=28)R(x,112,1,8,'#285270');
+  for(const [dx,co] of SEAT){if(dx<V.x0-20||dx>V.x1+20)continue;R(dx-9,112,18,5,'#2b2a3a');R(dx-8,117,6,14,'#2b2a3a');R(dx+2,117,6,14,'#262536');R(dx-9,130,7,2,'#16141c');R(dx+2,130,7,2,'#16141c')}
+  R(V.x0-2,120,W+4,12,'rgba(20,24,30,.55)');
+  ctx.drawImage(dgrad(W+4,V.y1-132,['#7b8389','#6d757b','#5f676d']),V.x0-2,132);for(let x=Math.floor(V.x0/22)*22;x<V.x1;x+=22)R(x,150,12,1,'#596167');
   ctx.restore();
-  for(let k=k0;k<=k1;k++)for(const lx of [40,98,150,200])light(k*250+lx+15,10,34,'#f4fbff',.07);
-  R(V.x0,V.y0,W,V.y1-V.y0,'rgba(10,12,30,.16)');
+  // 近在眼前、搖晃的吊環
+  R(V.x0,V.y0,W,3-V.y0,'#9aa2a8');
+  for(let x=Math.floor(V.x0/32)*32+10;x<V.x1;x+=32){const s=Math.round(Math.sin(t*.0021+x*.2)*2*TR.spd);R(x,V.y0,3,16-V.y0,'#3c4146');poly([[x-4+s,16],[x+7+s,16],[x+5+s,19],[x-2+s,19]],'#3c4146');
+    R(x-3+s,19,9,2,'#f0ece0');R(x-3+s,27,9,2,'#f0ece0');R(x-4+s,21,2,6,'#f0ece0');R(x+5+s,21,2,6,'#f0ece0');R(x-2+s,20,7,1,'#ffffff')}
+  // 低頭滑手機（抬頭時手機慢慢移出畫面）
+  const dim=.3*(1-TR.lk);if(dim>.01)R(V.x0,V.y0,W,V.y1-V.y0,`rgba(10,12,28,${dim.toFixed(3)})`);
+  const py=Math.round(80+TR.lk*(V.y1-60));
+  if(py<V.y1){const co=dk(me().coat,.32),sk='#e8b896';
+    poly([[70,V.y1+2],[96,V.y1+2],[100,py+60],[90,py+40]],co);poly([[180,V.y1+2],[154,V.y1+2],[150,py+60],[160,py+40]],dk(co,.12));
+    box(94,py,62,104,'#15171d');R(97,py+5,56,94,'#f4f5f8');R(119,py+2,12,1,'#2a2c34');
+    ctx.save();ctx.beginPath();ctx.rect(97,py+13,56,86);ctx.clip();const sc=(t*.006)%12;
+    for(let i=0;i<9;i++){const y=py+14+i*12-Math.round(sc);circ(104,y+5,4,['#e0a040','#7fc39a','#c084a8','#6fa3d8','#e06a5a'][i%5]);R(111,y+2,22+(i*7)%14,2,'#3a3f4c');R(111,y+6,30-(i*5)%12,1,'#a0a8b8');R(97,y+11,56,1,'#e6e8ee');if(i%3!==1){circ(147,y+6,2,'#3fae7a');R(146,y+6,3,1,'#ffffff')}}
+    ctx.restore();R(97,py+5,56,8,'#3fae7a');R(100,py+8,18,2,'#ffffff');R(146,py+7,4,4,'#ffffff');
+    R(88,py+34,10,24,sk);R(88,py+34,2,24,dk(sk,.1));R(152,py+34,10,24,sk);R(150,py+30,6,10,sk);R(150,py+30,6,1,lt(sk,.1));
+    light(125,py+30,62,'#d8ecff',.16)}
+  R(V.x0,V.y0,W,V.y1-V.y0,'rgba(14,16,36,.2)');
 }
 
 /* ================= 序章三：一個人走回家的街 ================= */
@@ -784,7 +880,7 @@ const FAR=[],MID=[],SRAIN=[];
   for(let i=0;i<70;i++)SRAIN.push({x:rng()*600-150,y:rng()*300-60,v:.12+rng()*.06})})();
 const ST={x:-30,tg:-30,lf:-1,peds:[],cars:[]};
 function initStreet(title){ST.x=title?-40:-30;ST.tg=title?1e9:-30;ST.lf=-1;
-  ST.peds=[{x:250,v:-.022,k:'couple'},{x:520,v:-.02,k:'trio'},{x:760,v:-.026,k:'phone'}];ST.cars=[{x:-120,v:.11,c:'#c8c2b8'},{x:-700,v:.09,c:'#7a4a5a'}]}
+  ST.peds=[{x:250,v:-.022,k:'couple'},{x:520,v:-.02,k:'trio'},{x:760,v:-.026,k:'phone'}];ST.cars=[{x:-120,v:.11,c:'#c8c2b8'},{x:-700,v:.09,c:'#7a4a5a'},{x:-360,v:.13,c:'#d8d4cc',m:1,h:'#e0524a'},{x:-950,v:.12,c:'#4a6a8a',m:1}]}
 function layer(arr,par,cam,fn){const P=800;for(const b of arr){let sx=((b.x-cam*par-V.x0+60)%P+P)%P+V.x0-60;for(;sx<V.x1;sx+=P)fn(b,Math.round(sx))}}
 function cat(x,y){R(x,y-4,5,4,'#15121c');R(x+3,y-7,4,3,'#15121c');R(x+3,y-8,1,1,'#15121c');R(x+6,y-8,1,1,'#15121c');R(x+5,y-6,1,1,'#e8e070');ln(x,y-2,x-3,y-6,'#15121c')}
 function drawSeg(s,sx,t){
@@ -837,8 +933,10 @@ function sceneStreet(t,dt){
   {const cs=50-cam;for(let k=0;k<8;k++)R(cs+10+k*9,145+((k*5)%4),3,5+((k*3)%5),'rgba(170,255,220,.16)')}
   // 車流
   for(const c of ST.cars){c.x+=c.v*dt;let sx=c.x-cam;if(sx>V.x1+40){c.x=cam+V.x0-80-Math.random()*400;sx=c.x-cam}
-    R(sx,149,30,6,c.c);R(sx+6,145,16,4,dk(c.c,.2));R(sx+8,146,5,2,'#9ab0c8');R(sx+15,146,5,2,'#9ab0c8');R(sx+4,155,4,2,'#0a0a10');R(sx+22,155,4,2,'#0a0a10');R(sx+29,151,1,2,'#fff8d0');R(sx,151,1,2,'#ff4a3a');
-    light(sx+38,152,14,'#fff4c0',.28,.4);R(sx+2,163,26,1,'rgba(255,240,200,.12)')}
+    if(c.m){R(sx+2,152,12,3,c.c);R(sx+9,149,4,3,c.c);R(sx+12,146,1,4,'#30303a');R(sx+5,144,5,6,'#3a3a4a');circ(sx+7,142,2,c.h||'#e8e8e8');R(sx,155,3,3,'#0a0a10');R(sx+12,155,3,3,'#0a0a10');R(sx+14,150,1,2,'#fff8d0');R(sx,152,1,1,'#ff4a3a');light(sx+26,153,12,'#fff4c0',.3,.35);continue}
+    R(sx,148,42,8,c.c);R(sx,148,42,1,lt(c.c,.2));poly([[sx+9,148],[sx+13,141],[sx+30,141],[sx+35,148]],dk(c.c,.15));poly([[sx+11,147],[sx+14,142],[sx+21,142],[sx+21,147]],'#2a3448');poly([[sx+23,147],[sx+23,142],[sx+29,142],[sx+33,147]],'#2a3448');R(sx+14,143,3,1,'rgba(200,220,255,.35)');
+    R(sx+5,155,7,4,'#0a0a10');R(sx+30,155,7,4,'#0a0a10');R(sx+7,156,3,2,'#5a5a66');R(sx+32,156,3,2,'#5a5a66');R(sx+40,150,2,2,'#fff8d0');R(sx,150,1,3,'#ff4a3a');light(sx,151,6,'#ff4a3a',.25);
+    light(sx+54,152,18,'#fff4c0',.3,.4);R(sx+2,163,38,1,'rgba(255,240,200,.12)')}
   // 迎面而來、成雙成群的路人
   ST.peds.forEach((p,i)=>{p.x+=p.v*dt;let sx=p.x-cam;if(sx<V.x0-40){p.x=cam+V.x1+40+Math.random()*180;sx=p.x-cam}
     const f=Math.floor(t/140+i)%4,u=rain?'#7a5a8a':0;
@@ -985,22 +1083,29 @@ const PRO={
     st:['店員說「歡迎光臨」——這是今天第一個對你說話的人。','公車站牌上的地名，你到現在還念不太順。','對面的窗裡有人在團圓吃飯。這座城市燈很多，還沒有一盞是為你留的。'],door:'這是你在這座城市的小小據點。'}
 };
 function fadeTo(fn){S.fadeT=1;setTimeout(()=>{fn();S.fadeT=0},480)}
-const skip=id=>({l:'略過序章',cls:'ghost',fn:()=>fadeTo(()=>newNight(id))});
+const skip=id=>({l:'略過序章',cls:'ghost',fn:()=>{sub('');stage.classList.remove('tap');fadeTo(()=>newNight(id))}});
 function setClock(v){$('#clock').textContent=v}
 function prologue(id){let pg=progOf(id);if(pg.done){pg={day:1,ph:[],ev:[]};saveProg(id,pg)}S.id=id;S.day=pg.day;const B=PRO[id],C=D(),P={off:C.off||B.off,st:[B.st[0],C.walk||B.st[1],B.st[2]],door:B.door};S.ended=false;document.body.classList.add('pro');
-  Object.assign(OF,{busy:0,quiet:0,shut:0,pops:[],next:0,buzz:-9999,c1:{x:58,go:0},c2:{x:108}});S.ptime='18:42';
-  fadeTo(()=>{S.scene='office';placeHS();setClock('18:42');
-    show(`第${S.day}夜・${DAYS[S.day-1]}　18:42`,`《${C.t}》\n\n`+P.off,[{l:'把最後一份報告送出',cls:'pri',fn:()=>{OF.busy=1;S.ptime='18:58';setClock('18:58');
-      show('18:58・通知沒有停','同事一個一個說了「先走囉」。螢幕角落的通知還在跳：已讀、已讀、＋1、會議改期。\n\n你按下傳送，等了三秒，沒有人回。',[{l:'關掉螢幕，下班',cls:'pri',fn:()=>{OF.shut=performance.now();S.ptime='19:06';setClock('19:06');setTimeout(()=>train(id),1500)}},skip(id)])}},skip(id)])})}
-function train(id){fadeTo(()=>{S.scene='train';setClock('19:20');
-  show('19:20・下班的捷運','車廂很擠，卻安靜得只聽見廣播和軌道聲。每個人都低著頭，被手機的光照亮。\n\n明明靠得這麼近，卻沒有人說話。',[{l:'抬頭看窗外',cls:'pri',fn:()=>
-    show('19:33・窗玻璃','窗外的光一條一條流過去。黑色的玻璃上，映出一張很累的臉——是你。',[{l:'到站了',cls:'pri',fn:()=>street(id,0)},skip(id)])},skip(id)])})}
+  Object.assign(OF,{prog:0,typing:1,sent:0,shut:0,tk:-9999,pops:[],next:performance.now()+1500,buzz:-9999,lights:3,unread:0,id});COL.forEach(c=>c.t0=0);S.ptime='18:42';
+  fadeTo(()=>{S.scene='office';placeHS();setClock('18:42');SND.amb('office');stage.classList.add('tap');sub('……再一份就好。');
+    show(`第${S.day}夜・${DAYS[S.day-1]}　18:42`,`《${C.t}》\n\n`+P.off+'\n\n（點畫面、按任意鍵，或按下面的按鈕繼續打字）',[{l:'繼續打報告',cls:'pri',keep:1,fn:typeOn},skip(id)])})}
+const MONO=[[.3,'訊息又跳出來了。先不要看。'],[.62,'辦公室越來越安靜，只剩自己的鍵盤聲。'],[.9,'最後一段……']];
+function typeOn(){if(S.scene!=='office'||OF.sent)return;const t=performance.now();OF.tk=t;OF.prog=Math.min(1,OF.prog+.085);for(let i=0;i<3;i++)setTimeout(()=>SND.key(),i*55);
+  for(const c of COL)if(!c.t0&&OF.prog>=c.at){c.t0=t;bub(c.x+(c.r?0:8),c.r?50:62,c.s);SND.step()}
+  const gone=COL.filter(c=>c.t0).length;OF.lights=gone>=7?1:gone>=4?2:3;
+  for(const m of MONO)if(!m.d&&OF.prog>=m[0]){m.d=1;sub(m[1])}
+  if(OF.prog>=1){OF.sent=t;OF.typing=0;MONO.forEach(m=>m.d=0);SND.tone(880,.04,.4);S.ptime='18:58';setClock('18:58');sub('送出了。……沒有人回。');stage.classList.remove('tap');const id=OF.id;
+    show('18:58・送出','報告送出去了。整層樓只剩你這一排的燈還亮著。\n\n螢幕角落的通知還在跳：已讀、已讀、＋1、會議改期。你等了三秒，沒有人回。',[{l:'關掉螢幕，下班',cls:'pri',fn:()=>{OF.shut=performance.now();SND.tone(220,.04,.3);S.ptime='19:06';setClock('19:06');sub('黑掉的螢幕上，映出一張很累的臉。');setTimeout(()=>train(id),2600)}},skip(id)])}}
+
+function train(id){fadeTo(()=>{S.scene='train';setClock('19:20');Object.assign(TR,{look:0,lk:0,stop:0,spd:1});SND.amb('train');sub('拉著吊環，低頭滑手機。群組裡沒有人在說話。');
+  show('19:20・下班的捷運','車廂很擠，卻安靜得只聽見廣播和軌道聲。對面一整排的人都低著頭，臉被手機的光照亮。\n\n明明靠得這麼近，卻沒有人說話。',[{l:'把手機收起來，抬頭',cls:'pri',fn:()=>{TR.look=1;sub('窗上映出一張很累的臉——是你。');
+    show('19:33・窗玻璃','窗外的光一條一條流過去。黑色的玻璃上，你和對面那排低著頭的人疊在一起。\n\n每個人都在回家的路上，各自一個人。',[{l:'到站了',cls:'pri',fn:()=>{TR.stop=1;SND.chime();sub('「下一站，到了。」');setTimeout(()=>street(id,0),2200)}},skip(id)])}},skip(id)])})}
 const WAY=[60,300,470,636];
 function street(id,i){const B=PRO[id],C=D(),P={st:[B.st[0],C.walk||B.st[1],B.st[2]],door:B.door};
   const go=()=>{ST.tg=WAY[i];const t=['19:41','19:46','19:52','19:58'][i];setClock(t);
     if(i<3)show(t+'・回家的路上',P.st[i],[{l:i<2?'繼續走':'快到了',cls:'pri',fn:()=>street(id,i+1)},skip(id)]);
     else show('19:58・家門口',P.door,[{l:'開門',cls:'pri',fn:()=>{SND.tone(660,.04,.5);fadeTo(()=>newNight(id))}}])};
-  if(i===0)fadeTo(()=>{S.scene='street';initStreet(false);go()});else go()}
+  if(i===0)fadeTo(()=>{S.scene='street';initStreet(false);SND.amb('street');sub('');go()});else go()}
 
 /* ================= 結算：晚安明信片 ================= */
 const LS='cityGlimmer.album.v1';
@@ -1068,7 +1173,8 @@ $('#openAlbum').addEventListener('click',()=>openAlbum());
 $('#snd').addEventListener('click',()=>{SND.set((SND.mode+1)%3);if(S.id&&panel.querySelector('.chip.on'))win()});
 $('#home').addEventListener('click',()=>{if(!S.id||S.ended||S.scene!=='room')return toTitle();
   show('要回到主畫面嗎？','今晚還沒結束，現在離開的話，這一晚不會寫成明信片。',[{l:'回到主畫面',cls:'pri',fn:()=>toTitle()},{l:'留在房間',cls:'ghost',fn:()=>idle()}])});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(albOv.classList.contains('on'))albOv.classList.remove('on');else if(cardOv.classList.contains('on')&&!S.ended)cardOv.classList.remove('on')}});
+stage.addEventListener('pointerdown',e=>{if(S.scene==='office'&&!OF.sent&&!e.target.closest('button'))typeOn()});
+document.addEventListener('keydown',e=>{if(S.scene==='office'&&!OF.sent&&e.key.length===1&&!e.target.closest('button,input,textarea')){typeOn();return}if(e.key==='Escape'){if(albOv.classList.contains('on'))albOv.classList.remove('on');else if(cardOv.classList.contains('on')&&!S.ended)cardOv.classList.remove('on')}});
 
 /* 手機虛擬鍵盤：以 visualViewport 調整版面高度，避免輸入框被遮住 */
 function vv(){const v=window.visualViewport,r=document.documentElement.style;r.setProperty('--vh',(v?v.height:innerHeight)+'px');r.setProperty('--vt',(v?v.offsetTop:0)+'px')}
