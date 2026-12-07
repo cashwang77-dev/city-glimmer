@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#1d1626">
+<title>城市微光：深夜部屋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫柔、低語，像深夜電台主持人；不說教、只陪伴
+   IDEA: 一間被檯燈照亮的微縮房間，夜晚結束時寄一張晚安明信片給自己
+   PICTURE: Canvas 繪製的深夜房間與窗外城市，隨 20:00→24:00 熄燈、下雨、暖光浮塵
+   COLOUR+TYPE: 茄紫夜色 #1d1626、桃杏燈光 #ffb48a、薄荷微光 #9fe3d0；霞鶩文楷（敘事）+ Noto Sans TC（介面）
+   LAYOUT: 寬螢幕左房間右面板；手機直立上房間、下方半透明面板，打字時房間自動縮小 */
+:root{color-scheme:dark;--bg:#1d1626;--ink:#f6ece6;--mute:#c4b5c8;--peach:#ffb48a;--mint:#9fe3d0;--panel:rgba(30,22,42,.86);--line:rgba(255,220,200,.16);--hand:"LXGW WenKai TC","Noto Sans TC",serif;--sans:"Noto Sans TC",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.7 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100dvh);display:grid;grid-template-columns:minmax(0,1fr) min(440px,40vw)}
+#stage{position:relative;overflow:hidden;touch-action:manipulation}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hs{position:absolute;inset:0}
+.hs{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:4px;min-width:48px;min-height:48px}
+.hs .dot{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#fff7ea 0,#ffc59e 45%,rgba(255,180,138,0) 72%);animation:breathe 2.8s ease-in-out infinite}
+.hs .lb{font-size:13px;line-height:1.25;padding:3px 10px;border-radius:999px;background:rgba(20,14,28,.74);border:1px solid var(--line);white-space:nowrap;backdrop-filter:blur(4px)}
+.hs:hover .lb,.hs:focus-visible .lb{background:var(--peach);color:#2a1822}
+.hs[disabled]{opacity:.3;pointer-events:none}
+.hs[disabled] .dot{animation:none}
+@keyframes breathe{0%,100%{transform:scale(.8);opacity:.55;box-shadow:0 0 6px 2px rgba(255,190,150,.25)}50%{transform:scale(1.15);opacity:1;box-shadow:0 0 18px 8px rgba(255,190,150,.45)}}
+#hud{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:2}
+#hud>*{pointer-events:auto}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(20,14,28,.72);border:1px solid var(--line);font-size:14px;min-height:38px;white-space:nowrap}
+#clock{font-family:var(--hand);font-size:17px}
+.ap{display:inline-flex;gap:5px}.ap i{width:10px;height:10px;border-radius:50%;background:var(--peach);box-shadow:0 0 8px var(--peach)}.ap i.off{background:transparent;border:1px solid var(--mute);box-shadow:none}
+.sp{flex:1}
+#panel{background:var(--panel);border-left:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow-y:auto;padding:28px 26px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:var(--hand);font-weight:700;margin:0;line-height:1.15;text-wrap:balance}
+h2{font-size:26px}
+.txt{font-family:var(--hand);font-size:18px;line-height:1.9;white-space:pre-wrap}
+.meta{font-size:13px;color:var(--mute)}
+.ch{display:flex;flex-direction:column;gap:10px}
+.btn{min-height:48px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;font-size:16px;line-height:1.45;transition:background .2s,border-color .2s}
+.btn:hover,.btn:focus-visible{background:rgba(255,180,138,.14);border-color:rgba(255,180,138,.5)}
+.btn.pri{background:var(--peach);color:#2a1822;border-color:transparent;font-weight:700;text-align:center}
+.btn.ghost{background:none;text-align:center;color:var(--mute)}
+.btn .tag{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.btn.pri .tag{color:#5a3a40}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:14px}
+.chip.on{background:var(--mint);color:#13302a;border-color:transparent;font-weight:700}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+textarea{width:100%;min-height:120px;font:17px/1.7 var(--hand);color:var(--ink);background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:12px 14px;resize:vertical}
+label.meta{display:block}
+.echo{font-family:var(--hand);font-size:17px;border-left:3px solid var(--mint);padding:4px 0 4px 12px;color:#e9f6f1}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;display:none;overflow-y:auto;background:rgba(14,10,20,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:max(28px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.ov.on{display:block}
+#title{background:linear-gradient(180deg,rgba(18,12,26,.55),rgba(18,12,26,.92) 60%)}
+.wrap{max-width:1000px;margin:0 auto}
+#title h1{font-size:clamp(40px,7vw,68px);letter-spacing:.02em}
+#title h1 small{display:block;font-size:.42em;color:var(--peach);font-weight:400;margin-top:10px}
+.lead{font-family:var(--hand);font-size:18px;max-width:34em;color:#eadfe6;margin:16px 0 26px}
+.ids{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.idc{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px;border-radius:18px;border:1px solid var(--line);background:rgba(40,30,54,.78);min-height:150px;transition:transform .2s,border-color .2s}
+.idc:hover,.idc:focus-visible{transform:translateY(-3px);border-color:var(--peach)}
+.idc .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-family:var(--hand);font-size:22px;background:var(--c);color:#241820;box-shadow:0 0 22px -4px var(--c)}
+.idc b{font-family:var(--hand);font-size:21px}.idc em{font-style:normal;color:var(--peach);font-size:14px}.idc span:last-child{font-size:14px;color:var(--mute);line-height:1.55}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:22px}
+.row .btn{text-align:center}
+/* postcard */
+.pc{position:relative;max-width:900px;margin:0 auto;background:#f6eee3;color:#3a2a31;border-radius:8px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 0 0 10px #fbf6ef;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:26px;padding:28px;background-image:repeating-linear-gradient(transparent 0 31px,rgba(150,110,100,.12) 31px 32px)}
+.ph{position:relative;align-self:start}
+.ph img,.noimg{display:block;width:100%;aspect-ratio:10/7;object-fit:cover;border:8px solid #fff;box-shadow:0 8px 22px rgba(60,30,40,.25);transform:rotate(-1.6deg);background:#2a2035}
+.pm{position:absolute;right:-10px;bottom:-22px;width:96px;height:96px;border-radius:50%;border:2px solid rgba(120,70,80,.55);display:grid;place-items:center;text-align:center;font-size:12px;line-height:1.35;color:rgba(110,60,70,.8);transform:rotate(12deg);background:rgba(246,238,227,.6)}
+.pb{font-family:var(--hand);font-size:17px;line-height:2}
+.pb p{margin:0 0 6px}
+.pb .to{font-weight:700;font-size:19px;padding-right:96px}
+.pb .sig{text-align:right;color:#8a6670;margin-top:10px}
+.stamp{float:right;margin:0 0 8px 14px;width:84px;padding:8px 6px;text-align:center;background:#fff;outline:3px dashed var(--c);outline-offset:-6px;box-shadow:0 3px 10px rgba(60,30,40,.18);transform:rotate(3deg)}
+.stamp b{display:grid;place-items:center;width:52px;height:52px;margin:4px auto;border-radius:50%;background:var(--c);color:#fff;font-size:26px}
+.stamp small{display:block;font-size:12px;line-height:1.3;color:#5a3a44}
+.award{text-align:center;font-family:var(--hand);font-size:18px;margin:26px auto 4px;max-width:900px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.cta .btn{min-width:180px;text-align:center}
+/* album */
+.ahead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ahead h2{font-size:32px;flex:1}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:26px}
+.bd{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-align:center;font-size:13px;line-height:1.35}
+.bd i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--hand);font-size:22px;background:var(--c);color:#fff;box-shadow:0 0 18px -2px var(--c)}
+.bd.off{opacity:.38}.bd.off i{background:#3a3046;box-shadow:none;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.ent{display:flex;flex-direction:column;text-align:left;padding:10px;border-radius:14px;background:#f6eee3;color:#3a2a31;border:0;gap:6px}
+.ent img,.ent .noimg{width:100%;aspect-ratio:10/7;object-fit:cover;border-radius:6px;border:0;transform:none}
+.ent b{font-family:var(--hand);font-size:17px}.ent span{font-size:13px;color:#7a5d66}
+.empty{padding:40px 20px;text-align:center;font-family:var(--hand);font-size:18px;color:var(--mute);border:1px dashed var(--line);border-radius:18px}
+@media (max-width:820px),(orientation:portrait) and (max-width:1024px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,54fr) minmax(0,46fr)}
+  #panel{border-left:0;border-top:1px solid var(--line);border-radius:22px 22px 0 0;margin-top:-22px;position:relative;z-index:3;padding:20px 18px calc(18px + env(safe-area-inset-bottom));gap:12px}
+  body.typing #app{grid-template-rows:minmax(0,20fr) minmax(0,80fr)}
+  body.typing #hs{display:none}
+  h2{font-size:22px}.txt{font-size:17px}
+}
+@media (max-width:700px){
+  .pc{grid-template-columns:minmax(0,1fr);padding:18px;gap:30px}
+  .pb .to{padding-right:0}
+  .pm{width:80px;height:80px;font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){.hs .dot{animation:none}.idc{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="深夜房間的插畫"></canvas>
+    <div id="hs"></div>
+    <div id="hud">
+      <span class="pill" id="clock">20:00</span>
+      <span class="pill">精力 <span class="ap" id="ap"></span></span>
+      <span class="sp"></span>
+      <button class="pill" id="snd" type="button">環境音：關閉</button>
+      <button class="pill" id="home" type="button">主畫面</button>
+    </div>
+  </div>
+  <section id="panel" aria-live="polite"></section>
+</div>
+
+<div class="ov on" id="title" role="dialog" aria-label="主畫面">
+  <div class="wrap">
+    <h1>城市微光<small>深夜部屋 · City Glimmer: Midnight Room</small></h1>
+    <p class="lead">晚上八點，你終於回到自己的房間。今晚有 4 點精力，想先做什麼、要不要早點睡，都由你決定。沒有標準答案，每一個選擇都會被溫柔接住。</p>
+    <div class="ids" id="ids"></div>
+    <div class="row">
+      <button class="btn" id="openAlbum" type="button">記憶相簿</button>
+      <span class="meta">建議開啟聲音。你寫下的文字與明信片只會存在這台裝置上。</span>
+    </div>
+  </div>
+</div>
+<div class="ov" id="card" role="dialog" aria-label="晚安明信片"></div>
+<div class="ov" id="album" role="dialog" aria-label="記憶相簿"></div>
+
+<script>
+{
+/* ================= 工具 ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'};
+const rng=(seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(20261207);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const trunc=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
+
+/* ================= 劇本資料 ================= */
+const BADGES={
+  honest:{n:'允許自己脆弱',g:'心',c:'#e0907f'},
+  boundary:{n:'溫柔地說不',g:'界',c:'#6fa3bd'},
+  suppress:{n:'把委屈輕輕放下',g:'放',c:'#c084a8'},
+  write:{n:'把心事寫成星星',g:'字',c:'#6dbb98'},
+  blank:{n:'今晚只當回自己',g:'自',c:'#9488cc'},
+  care:{n:'好好照顧自己的大人',g:'暖',c:'#d99d52'},
+  city:{n:'聽見城市的心跳',g:'城',c:'#5f95c9'},
+  sleep:{n:'早點睡也是一種勇氣',g:'眠',c:'#a08bb5'}
+};
+const FOOD=[['吃點宵夜','care'],['泡一杯熱茶','care'],['開一罐啤酒','blank']];
+const PHONE_L=['壓抑迎合','設定界線／拒絕','坦誠傾訴','已讀放空'];
+const PHONE_T=['suppress','boundary','honest','blank'];
+const PHONE_F={
+  suppress:'你又一次先想到了別人。那份體貼很珍貴，只是別忘了，你的委屈也可以輕輕放下來，不必一直收在口袋裡。',
+  boundary:'你今晚替自己畫了一條溫柔的線。說「不」或「晚一點」，從來都不是自私，是讓自己還有力氣愛人。',
+  honest:'你讓別人看見了真實的你。脆弱不是破綻，是讓光照進來的那道縫。',
+  blank:'你選擇了安靜。沒有回應也是一種回應，今晚你只需要當你自己。'
+};
+const ID={
+renter:{name:'獨居租屋族',sub:'自由的重量',g:'租',c:'#e3a17e',line:'小套房、單人床、摺疊桌、外送袋與一盞微光',
+  intro:'九坪小套房，摺疊桌上還留著外送袋。門一關上，整座城市的聲音都退到了窗外。\n這份自由是你自己選的，只是有些夜晚，它重得剛好需要一個人扛。',
+  work:'你打開筆電，把明天要交的檔案又順了一遍。房間很安靜，鍵盤聲顯得特別清楚。這份認真，今晚只有你自己看見，但它算數。',
+  kitchen:'外送終於到了。打開袋子，熱湯還冒著煙——可是袋裡沒有筷子，也沒有湯匙。\n只是少了一副餐具，卻讓人突然好想有個人可以抱怨一下。',
+  food:['你從抽屜深處翻出一支不成對的鐵湯匙，是搬家那天順手帶來的。有點刮痕，但很順手。原來這個小房間，早就默默替你留了後路。',
+        '你把熱水沖進馬克杯，茶包慢慢暈開。外送先放一邊，等手心暖了再吃。今晚不趕，你有的是時間對自己好一點。',
+        '拉環「啵」的一聲，泡沫湧上來。你就著碗口喝湯，配一口冰啤酒，像替自己辦了一場沒有觀眾的小小慶功宴。'],
+  phone:'滑開社群：大學同學在聚餐合照裡笑得好開心，另一個朋友曬出新房鑰匙，還有一張剛滿月的寶寶照。\n大家的人生好像都在往前走，而你在這裡，穿著那件洗到變薄的舊 T 恤。',
+  pa:[['按讚，留言「恭喜！好羨慕～」','你送出了祝福，也吞下了一點酸。能真心替別人高興、同時替自己難過，這兩件事本來就可以同時存在。'],
+      ['關掉社群，今晚不看了','你把 App 滑掉，螢幕暗了下來。別人的進度表不是你的考卷，你有權決定今晚不參加比較。'],
+      ['私訊老朋友：「好久不見，最近有點想你們」','訊息送出時心跳有點快。幾分鐘後，對方回了一個擁抱貼圖：「下週吃飯？」原來想念說出口，比想像中輕。'],
+      ['已讀，把手機放在胸口看天花板','你什麼都沒回，只讓手機躺在胸口，看天花板上的光影慢慢移動。有時候不回應，也是一種照顧自己。']],
+  ev:{t:'啪——跳電了',x:'冷氣、電燈、筆電的充電聲同時停了。黑暗裡你聽見自己的呼吸，胃也隱隱悶痛了起來。\n這種時候，只有你自己。',
+    a:[['打開手電筒，踩上椅子去推電箱','燈亮的那一刻，你對自己說了聲「辛苦了」。一個人，也能把家照顧好。','care'],
+       ['摸黑找出胃藥，倒一杯溫水','你把藥吞下，蜷回被窩裡。會痛不是你的錯，願意好好照顧自己，就是最好的處方。','care'],
+       ['打給住附近的朋友，聊個幾分鐘','電話那頭說：「要不要我過去？」你笑說不用，但心已經沒有那麼黑了。','honest']]},
+  open:'一個人的房間很小，但今晚你把它照顧得很好。自由有時候很重，你還是穩穩地扛住了。'},
+couple:{name:'忙碌／遠距伴侶',sub:'雙人床上的距離',g:'伴',c:'#8fa7d6',line:'雙人床、兩組馬克杯，以及總是空著的另一側',
+  intro:'兩個人的房子，兩組馬克杯，一張雙人床。可是今晚，另一側的枕頭還是平平整整的。\n你們很相愛，只是最近，連說話都需要排進行程。',
+  work:'你回完最後一封信，順手把兩個人下個月的行事曆對了一遍——空白格少得可憐。你在某個週六，圈了一個小小的愛心。',
+  kitchen:'流理台上並排放著兩個馬克杯，一個是你的，一個是對方早上喝完沒洗的。杯底還留著一圈淡淡的咖啡漬。',
+  food:['你煮了兩人份的麵，一份蓋好留在鍋裡。照顧別人之前，你先好好吃完了自己那一碗——這很重要。',
+        '你把對方的杯子洗乾淨，再替自己泡一杯洋甘菊。洗杯子的水聲很溫柔，像在替這個家整理呼吸。',
+        '你開了一罐啤酒，故意用對方的杯子喝。有點任性，有點想念，冰涼的苦味剛剛好。'],
+  phone:'訊息跳出來：「抱歉，今晚還要加班，原本說好的電話可能不行了……你先睡。」\n你本來準備好今天想討拍的事，現在只能先吞回去。',
+  pa:[['回「沒關係，你忙！加油」','你打出了體貼的話，把委屈收進口袋。你很懂事，但懂事的人，也值得被懂。'],
+      ['回「好，但我今天很需要你，週末留一小時給我好嗎？」','對方回：「好，週六早上我關手機陪你。」說出需要不是添麻煩，是讓愛有路可走。'],
+      ['傳一段長語音，說說今天發生的事','你邊說邊鼻酸，最後補一句「沒事啦，只是想讓你知道」。半小時後對方回：「我偷偷聽完了，抱你。」'],
+      ['已讀，把手機蓋在床頭','你沒有力氣回，也不想假裝。今晚先把自己放下，愛不會因為一次已讀就走遠。']],
+  ev:{t:'門鎖輕輕響了',x:'對方終於回來了。你們並肩躺在床上，兩塊螢幕各自亮著。\n明明只隔了十公分，卻累得連一句「今天好嗎」都說不出口。',
+    a:[['放下手機，輕輕勾住對方的小指','對方愣了一下，也放下手機，握緊了你。什麼都沒說，但今晚的距離縮成了零。','honest'],
+       ['各自滑完，互道晚安','你們說了晚安，各自翻身。累的時候還能安靜地並肩，也是一種默契。','blank'],
+       ['說：「明天一起吃早餐，不准帶手機」','對方笑出聲：「好，你說的。」一個小小的約定，就是一條回到彼此身邊的路。','boundary']]},
+  open:'兩個人的日子裡，你常常是先等待的那一個。今晚的距離不代表不愛，只是你們都太累了。'},
+family:{name:'夾心家庭支柱',sub:'肩上的無聲戰場',g:'家',c:'#e0b36a',line:'客廳角落、散落的玩具、帳單與藥袋',
+  intro:'孩子終於睡了，長輩的藥也分好了。客廳角落散著積木、帳單和一袋藥。\n這是一天裡唯一屬於你的三十分鐘，安靜得有點不真實。',
+  work:'你打開筆電繳了水電費，又把孩子明天要帶的美勞材料記進備忘錄。待辦清單很長，但今晚你劃掉了三項。',
+  kitchen:'餐桌上還有晚餐剩下的半盤菜，旁邊是長輩的藥袋和孩子的水壺。\n你忙了一整晚，現在才發現，自己還沒好好吃一頓飯。',
+  food:['你把剩菜熱一熱，坐下來——真的坐下來——一口一口吃完。不是站著扒兩口，是好好地吃。這是今天第一次，你被自己照顧。',
+        '你泡了一杯熱茶，捧著坐在孩子的小板凳上。家裡靜得能聽見冰箱的嗡嗡聲。這三十分鐘，你不是誰的家長，也不是誰的孩子，只是你。',
+        '你偷偷拿出冰在最裡面的那罐啤酒。第一口下去，肩膀終於從耳朵旁邊放了下來。'],
+  phone:'十一點，家長群組又跳了二十則：「明天要穿運動服嗎？」「誰有多的彩色筆？」\n接著是長輩的訊息：「下禮拜回診，你有空載我嗎？」你的三十分鐘，正一點一點被吃掉。',
+  pa:[['一則一則回完，答應所有事','你回到眼睛發酸。你總是那個撐住大家的人——但撐住別人的那雙手，也需要被誰握一下。'],
+      ['把群組設成靜音，明天早上再回','你按下靜音，世界沒有塌。那些事明天都還在，而你今晚先拿回了自己的三十分鐘。'],
+      ['傳給家人：「我好累，回診那天可以換你嗎？」','對方回：「好，我請假。你早點睡。」原來不必一個人扛，只是你太久沒開口了。'],
+      ['已讀，放下手機發呆','你盯著地上那塊積木發呆。什麼都不想的時候，心才有空隙呼吸。']],
+  ev:{t:'房門那頭傳來哭聲',x:'剛坐下沒多久，孩子房裡傳來小小的抽泣：「我做惡夢了……」\n喘息的時間又要被打斷，疲憊和心疼同時湧了上來。',
+    a:[['進去抱著孩子，一起小聲數綿羊','孩子在你懷裡慢慢睡沉，你也差點跟著睡著。被需要很累，但這份溫度也是真的。','care'],
+       ['輕聲說「我在外面喔」，留一盞小夜燈','你留了一盞燈，坐在門邊。孩子安心了，你也守住了自己的一點點時間。','boundary'],
+       ['請家裡另一個大人去陪一下','你說：「換你一下好嗎？」家是大家的，辛苦也可以分一半。','honest']]},
+  open:'你是很多人的依靠。今晚難得有一小段時間，終於輪到你被自己依靠。'},
+migrant:{name:'異鄉打拚者',sub:'無法回頭的列車',g:'鄉',c:'#86c2a6',line:'書桌、車票存根、行李箱，與未讀的家人訊息',
+  intro:'書桌角落放著回家的車票存根，行李箱一直沒收進櫃子，好像隨時準備出發。手機裡有三則家人的未讀訊息。\n這座城市給了你機會，也給了你很長很長的夜。',
+  work:'你把明天的報告寫完，存檔的那一刻，想起家鄉那條傍晚的路。你在這裡努力的樣子家人看不見，但你自己記得。',
+  kitchen:'冰箱裡有一罐家裡寄來的辣醬，瓶身上貼著熟悉的手寫標籤。你一直捨不得吃太快。',
+  food:['你煮了一碗麵，舀一匙家裡的辣醬。第一口下去，眼眶突然就熱了——是那個味道，是家的味道。',
+        '你泡了從家鄉帶來的茶葉，茶香一冒出來，房間好像就變成了老家的客廳。你慢慢喝，捨不得一口喝完。',
+        '你開了一罐啤酒，對著窗外舉杯：「敬又撐過一天的自己。」城市沒有回答，但遠處的燈閃了一下。'],
+  phone:'視訊響了。螢幕裡是爸媽的臉，背景是老家熟悉的那面牆：「吃飽沒？工作順不順利？錢夠不夠用？」\n你今天其實被主管念了，房東也說要漲租。',
+  pa:[['笑著說「都很好啦，不用擔心」','掛掉電話後，房間比剛才更安靜。報喜不報憂，是你愛家人的方式；但你的辛苦，也值得被一個人知道——哪怕只是你自己。'],
+      ['說「今天有點累，我們明天再聊好嗎？」','媽媽說：「好好好，快去睡。」你終於不用撐著笑。累的時候說累，家人會懂的。'],
+      ['說「其實最近有點辛苦，好想家」','電話那頭安靜了一下，然後說：「累了就回來，家裡永遠有你的房間。」你哭了，是很輕的那種哭。'],
+      ['讓電話響完，晚點傳一個晚安貼圖','你看著來電畫面直到它停下，然後傳了一個晚安貼圖。今晚你沒有力氣演，這也沒關係。']],
+  ev:{t:'打開網路銀行',x:'帳戶裡的數字比想像中少。房租、孝親費、信用卡，還有那個不知道什麼時候才存得到的「未來」。\n你在便條紙上算了一遍，又一遍。',
+    a:[['先把房租和孝親費劃掉，剩下的明天再想','你把便條紙對摺，壓在車票下面。一次只解決一件事，你已經比昨天的自己更穩了。','care'],
+       ['列一張「我已經做到的事」清單','你寫下：搬來這裡、找到工作、每個月按時寄錢回家……寫著寫著，發現自己其實已經走了好遠。','honest'],
+       ['關掉 App，今晚不算了','你關掉螢幕。焦慮不會因為多算一遍就變少，今晚，先讓自己休息。','blank']]},
+  open:'離家很遠的你，今天又在這座城市多站穩了一點。家鄉的燈你看不見，但它一直替你亮著。'}
+};
+const RADIO=[
+ '「我是夜班超商的店員。剛剛有位老先生買了兩個飯糰，說一個給老伴，一個給自己。他走之後我才想起來，他平常都只買一個。」',
+ '「這裡是剛下班的護理師。今天送走一位病人，也迎接了一個新生兒。我在樓梯間吃完冷掉的便當，覺得自己還可以再撐一天。」',
+ '「我開夜班計程車。剛剛載了一位一路沉默的乘客，下車時對方說：謝謝你沒有問我怎麼了。我把收音機轉小聲，繼續開。」',
+ '「嗨，我是高三生。剛寫完最後一張考卷，窗外好安靜。不知道有沒有人跟我一樣，很怕長大，又很想快點長大。」',
+ '「今天是我第一次一個人過生日。點蠟燭的時候，樓上鄰居剛好在練鋼琴，彈的是生日快樂歌。我笑了好久。」',
+ '「我是外送員。最後一單送到時，門上貼著一張紙條：『辛苦了，雨天騎車小心。』我把它收進雨衣口袋裡。」',
+ '「我是剛退休的老師。整理舊作業簿時，看到二十年前一個學生寫：『長大後我想成為讓人安心的人。』不知道那孩子現在好不好。」',
+ '「我在加班。剛修好一個找了三天的錯，整層樓只有我一個人歡呼。現在要回家了，末班捷運應該還趕得上。」',
+ '「我在醫院陪病床。爸爸睡著了，打呼聲跟我小時候聽到的一模一樣。原來最讓人安心的聲音，一直都在。」'
+];
+const GEN_FOOD=['你又晃回廚房，煮了一小碗熱湯，蒸氣在燈下慢慢打轉。','你又泡了一杯茶，這次多加了一匙蜂蜜。甜一點，也沒關係。','你本來想開第二罐，最後換成了一杯氣泡水。明天的你會感謝現在的你。'];
+const FRAG={work:'你把未完的工作往前推了一點。這份認真不需要觀眾，它一樣算數。',care:'你記得替自己準備一點溫熱的東西——好好吃飯的大人，最了不起。',beer:'你替自己開了一罐小小的慶功，敬撐過今天的你。',
+  radio:'你聽見了城市裡陌生人的心事。原來這麼多扇窗後面，都有人和你一樣醒著。',gaze:'你在窗邊看了一會兒夜景，什麼也沒做，這也很好。',
+  rain:'雨聲陪了你一段路，城市被洗得很溫柔。',early:'今晚你什麼都沒做，直接把自己交給棉被。能察覺「我累了」並且停下來，是很珍貴的能力。'};
+function echo(t){
+  if(/累|疲|撐|倦|睏/.test(t))return '累了就是累了，不需要先證明自己夠努力，才有資格休息。';
+  if(/孤單|寂寞|一個人|沒人/.test(t))return '在這座城市裡，你不是唯一一個醒著的人。';
+  if(/想家|家人|爸|媽|回家/.test(t))return '想念是因為有地方可以回去，那是你的根，也是你的光。';
+  if(/煩|氣|委屈|討厭|生氣|不公平/.test(t))return '那些情緒都是真的，謝謝你沒有假裝它們不存在。';
+  if(/難過|哭|傷心|痛/.test(t))return '想哭的時候就哭吧，眼淚是心在替自己整理房間。';
+  if(/怕|焦慮|擔心|不安|未來/.test(t))return '未來還沒來，今晚的你只需要好好呼吸。';
+  if(/開心|謝謝|快樂|幸福|喜歡/.test(t))return '把今天的小小好事記下來，它會在難過的日子裡發光。';
+  return '謝謝你願意把這些話放在這裡，它們被好好地收下了。';
+}
+
+/* ================= 狀態 ================= */
+const S={id:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20};
+const hh=()=>20+(4-S.ap);
+function newNight(id){Object.assign(S,{id,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false});buildHS();hud();
+  show(ID[id].name+'・'+ID[id].sub,ID[id].intro+'\n\n房間裡有幾樣東西正微微發著光。想先做什麼都可以，床鋪也隨時可以讓今晚提早結束。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);}
+function spend(kind,tag,w,frag){S.ap--;S.log.push({kind,tag,w:w||1,frag});hud();}
+
+/* ================= 音效（Web Audio，觸控解鎖） ================= */
+const SND={ac:null,mode:0,
+  unlock(){try{if(!this.ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;this.ac=new A();this.build()}if(this.ac.state==='suspended')this.ac.resume()}catch(e){}},
+  build(){const ac=this.ac,n=ac.sampleRate*3,wb=ac.createBuffer(1,n,ac.sampleRate),bb=ac.createBuffer(1,n,ac.sampleRate),w=wb.getChannelData(0),b=bb.getChannelData(0);let last=0;
+    for(let i=0;i<n;i++){w[i]=Math.random()*2-1;last=(last+.02*w[i])/1.02;b[i]=last*3.5}
+    const src=buf=>{const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.start();return s};
+    const flt=(type,f,q)=>{const x=ac.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;return x};
+    this.master=ac.createGain();this.master.gain.value=.9;this.master.connect(ac.destination);
+    this.gR=ac.createGain();this.gR.gain.value=0;this.gR.connect(this.master);
+    const r1=flt('highpass',600),r2=flt('lowpass',5200);src(wb).connect(r1);r1.connect(r2);r2.connect(this.gR);
+    const r3=flt('lowpass',420),r3g=ac.createGain();r3g.gain.value=.8;src(bb).connect(r3);r3.connect(r3g);r3g.connect(this.gR);
+    this.gN=ac.createGain();this.gN.gain.value=0;this.gN.connect(this.master);
+    const n1=flt('lowpass',260);src(bb).connect(n1);n1.connect(this.gN);
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.06;lg.gain.value=.12;lfo.connect(lg);lg.connect(this.gN.gain);lfo.start();
+    this.set(this.mode);},
+  set(m){this.mode=m;this.unlock();if(!this.ac)return;const t=this.ac.currentTime;this.gR.gain.setTargetAtTime(m===1?.32:0,t,.6);this.gN.gain.setTargetAtTime(m===2?.55:0,t,.8);
+    if(m===1)S.rain=true;$('#snd').textContent='環境音：'+['關閉','城市微雨','深夜白噪音'][m];},
+  tone(f,v,d){if(!this.ac||this.ac.state!=='running')return;const t=this.ac.currentTime,o=this.ac.createOscillator(),g=this.ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+.05)},
+  blip(){this.tone(pick([523,587,659,784]),.05,.6)}
+};
+const unlockOnce=()=>SND.unlock();
+['pointerdown','touchend','keydown'].forEach(e=>document.addEventListener(e,unlockOnce,{capture:true,passive:true}));
+setInterval(()=>{if(SND.mode===2&&Math.random()<.5)SND.tone(pick([392,440,523,587,659])/2,.035,3.2)},6500);
+
+/* ================= 房間繪圖（Canvas） ================= */
+const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),hsBox=$('#hs');
+const L={s:1,ox:0,oy:0,W:0,H:0};let dpr=1;
+const VIS={renter:{wall:'#5c4662',floor:'#4b3539',bed:1,bl:'#c98f84'},couple:{wall:'#4d4a6c',floor:'#3f3646',bed:2,bl:'#8fa7c9'},family:{wall:'#604d57',floor:'#4c3b37',bed:2,bl:'#d4a373'},migrant:{wall:'#455170',floor:'#383a4a',bed:1,bl:'#93b8a4'}};
+const BLD=[],STARS=[],RAIN=[],DUST=[];
+(function gen(){for(const far of [true,false]){let bx=392;while(bx<648){const bw=far?18+rng()*24:26+rng()*34,bh=far?95+rng()*110:40+rng()*95,win=[];
+    for(let y=8;y<bh-6;y+=11)for(let x=4;x<bw-5;x+=8)win.push({x,y,r:rng(),f:rng()});BLD.push({x:bx,w:bw,h:bh,far,win});bx+=bw+(far?2:4)}}
+  for(let i=0;i<28;i++)STARS.push({x:400+rng()*240,y:62+rng()*90,p:rng()*6});
+  for(let i=0;i<80;i++)RAIN.push({x:400+rng()*290,y:40+rng()*260,v:.35+rng()*.25});
+  for(let i=0;i<46;i++)DUST.push({x:rng()*1000,y:260+rng()*420,v:.004+rng()*.01,p:rng()*6})})();
+function rr(x,y,w,h,r,f){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fillStyle=f;ctx.fill()}
+function glow(x,y,r,col,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
+function bedBox(){const v=VIS[S.id||'renter'];return v.bed===1?{x:770,w:210}:{x:690,w:290}}
+const HS=[{k:'desk',l:'書桌・筆電',p:()=>[136,470]},{k:'kitchen',l:'廚房・餐桌',p:()=>[235,292]},{k:'phone',l:'沙發・手機',p:()=>[480,560]},{k:'window',l:'窗邊・收音機',p:()=>[520,178]},{k:'bed',l:'床鋪',p:()=>{const b=bedBox();return[b.x+b.w/2,470]}}];
+
+function drawWindow(t,n){
+  const x=400,y=60,w=240,h=230;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,mix('#2b2e68','#0a0c25',n));g.addColorStop(1,mix('#80507f','#2c2147',n));ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  for(const s of STARS){ctx.globalAlpha=(.25+.75*n)*(.5+.5*Math.sin(t*.0015+s.p));ctx.fillStyle='#fff';ctx.fillRect(s.x,s.y,1.6,1.6)}ctx.globalAlpha=1;
+  if(SND.mode!==1){glow(596,96,46,'255,236,200',.35);rr(584,84,24,24,12,'#fff2d8')}
+  for(const b of BLD){const top=y+h-b.h;ctx.fillStyle=b.far?mix('#3d3564','#1b1838',n):mix('#241e40','#100d23',n);ctx.fillRect(b.x,top,b.w,b.h);
+    for(const q of b.win)if(q.r>.18+n*.62){ctx.fillStyle=b.far?'rgba(255,210,150,.5)':`rgba(255,${200+q.f*40|0},150,.88)`;ctx.fillRect(b.x+q.x,top+q.y,3,4)}}
+  if(SND.mode===1){ctx.fillStyle='rgba(70,80,120,.28)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='rgba(205,220,255,.5)';ctx.lineWidth=1;ctx.beginPath();for(const d of RAIN){ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+3,d.y-13)}ctx.stroke();
+    for(let i=0;i<14;i++){const dx=410+(i*53%220),dy=80+(i*71%190);rr(dx,dy,3,4.5,2,'rgba(220,230,255,.55)')}}
+  ctx.restore();
+  ctx.strokeStyle=mix('#e3cdb8','#8c7b78',n*.6);ctx.lineWidth=9;ctx.strokeRect(x,y,w,h);ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w/2,y+h);ctx.moveTo(x,y+h*.42);ctx.lineTo(x+w,y+h*.42);ctx.stroke();
+  rr(386,288,268,12,3,mix('#e3cdb8','#8c7b78',n*.6));
+  for(const cx of [356,644]){const cg=ctx.createLinearGradient(cx,0,cx+40,0);cg.addColorStop(0,'#b0707a');cg.addColorStop(.5,'#d99a98');cg.addColorStop(1,'#9c5e6c');rr(cx,44,40,268,8,cg)}
+  rr(340,40,340,8,4,'#6b4a52');
+  rr(574,264,62,26,6,'#c46f5a');rr(580,270,22,14,4,'#5a2e2e');glow(618,277,16,'159,227,208',.6+.2*Math.sin(t*.003));rr(612,272,12,10,3,'#bff3e2');
+  ctx.strokeStyle='#5a3a3a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(630,264);ctx.lineTo(650,232);ctx.stroke();
+}
+function drawRoom(t){
+  const id=S.id||'renter',v=VIS[id],n=S.night,bb=bedBox();
+  drawWindow(t,n);
+  // 時鐘
+  rr(276,96,52,52,26,'#f3e6d8');ctx.strokeStyle='#6b4a52';ctx.lineWidth=3;ctx.stroke();
+  const ha=((S.clk%12)/12)*Math.PI*2-Math.PI/2,ma=((S.clk%1))*Math.PI*2-Math.PI/2;
+  ctx.lineCap='round';ctx.beginPath();ctx.moveTo(302,122);ctx.lineTo(302+Math.cos(ha)*12,122+Math.sin(ha)*12);ctx.moveTo(302,122);ctx.lineTo(302+Math.cos(ma)*19,122+Math.sin(ma)*19);ctx.stroke();
+  // 牆上掛畫
+  if(id==='family'){rr(730,210,96,74,4,'#fffaf0');rr(744,226,22,22,11,'#f3b54a');ctx.strokeStyle='#e06a5a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(740,276);ctx.lineTo(770,250);ctx.lineTo(800,276);ctx.stroke();rr(790,236,24,30,3,'#7fb0d8')}
+  else if(id==='couple'){rr(745,200,110,80,4,'#e9d7c6');rr(753,208,94,64,2,'#7f84ad');rr(780,232,16,26,8,'#f1c9b0');rr(804,232,16,26,8,'#f1c9b0')}
+  else{rr(745,200,120,80,4,'#e9d7c6');rr(753,208,104,64,2,'#3d4a6b');ctx.fillStyle='#8fb3a6';ctx.beginPath();ctx.moveTo(753,272);ctx.lineTo(790,226);ctx.lineTo(820,256);ctx.lineTo(840,238);ctx.lineTo(857,272);ctx.fill()}
+  // 廚房
+  rr(140,222,190,8,3,'#8a6a5c');rr(156,196,22,26,4,'#b9d0b0');rr(190,200,18,22,4,'#e8d4b8');rr(220,192,26,30,4,'#d79a7f');ctx.fillStyle='#6fa27c';ctx.beginPath();ctx.arc(167,190,12,0,7);ctx.fill();
+  rr(134,342,202,138,6,mix('#7a5f66','#4b3a42',n));ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(235,352);ctx.lineTo(235,470);ctx.stroke();rr(222,400,6,20,3,'#d8c2a8');rr(242,400,6,20,3,'#d8c2a8');
+  rr(128,330,214,14,4,'#e2cbb0');
+  rr(150,296,40,34,10,'#c9ccd6');rr(160,288,20,10,4,'#9aa0b0');ctx.strokeStyle='#9aa0b0';ctx.lineWidth=4;ctx.beginPath();ctx.arc(192,310,10,-1.2,1.2);ctx.stroke();
+  const mugs=id==='couple'?[[236,'#f0a98a'],[262,'#8fa7c9']]:[[244,'#f0a98a']];
+  for(const [mx,mc] of mugs){rr(mx,310,20,22,4,mc);ctx.strokeStyle=mc;ctx.lineWidth=3;ctx.beginPath();ctx.arc(mx+21,320,5,-1.3,1.3);ctx.stroke()}
+  if(S.tea){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;for(let i=0;i<2;i++){ctx.beginPath();for(let k=0;k<20;k++){const yy=306-k*2.2,xx=250+i*6+Math.sin(t*.003+k*.5+i)*3;k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke()}}
+  if(id==='family'){rr(290,312,34,20,3,'#f4f1e8');rr(296,318,22,3,1,'#c4a6a0');rr(300,300,30,30,4,'#cfe3d3');rr(306,306,18,6,2,'#6aa37f')}
+  // 書桌
+  rr(20,520,242,14,4,'#a87f62');rr(30,534,12,150,3,'#7d5a46');rr(240,534,12,150,3,'#7d5a46');rr(150,540,86,40,4,'#94705a');
+  const lapG=S.id?.85:.7;glow(136,486,110,'170,200,255',.18*lapG);
+  ctx.fillStyle='#4a4f5e';ctx.beginPath();ctx.moveTo(84,514);ctx.lineTo(192,514);ctx.lineTo(200,522);ctx.lineTo(76,522);ctx.fill();
+  rr(90,450,96,64,4,'#3a3e4c');rr(95,455,86,54,2,`rgba(190,215,255,${lapG})`);ctx.fillStyle='rgba(60,70,110,.45)';for(let i=0;i<4;i++)ctx.fillRect(102,463+i*10,(i%2?44:64),3);
+  ctx.strokeStyle='#5c4a44';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(234,516);ctx.lineTo(226,450);ctx.lineTo(208,432);ctx.stroke();rr(222,512,26,8,3,'#5c4a44');
+  ctx.fillStyle='#e8b67c';ctx.beginPath();ctx.moveTo(196,418);ctx.lineTo(226,430);ctx.lineTo(206,452);ctx.closePath();ctx.fill();
+  if(id==='migrant'){ctx.save();ctx.translate(48,508);ctx.rotate(-.12);rr(0,0,34,14,2,'#f1d38a');ctx.fillStyle='#b6763a';ctx.fillRect(4,4,18,2);ctx.restore();rr(32,470,30,38,3,'#d8c2a8');rr(36,474,22,28,2,'#8aa9c4')}
+  if(id==='renter'){rr(268,606,46,62,6,'#d8b98c');rr(276,596,30,14,4,'#c9a676');ctx.fillStyle='#b08a5c';ctx.fillRect(276,620,30,4)}
+  // 地毯＋沙發
+  ctx.fillStyle=mix('#7a5670','#4e3949',n);ctx.beginPath();ctx.ellipse(482,654,200,30,0,0,7);ctx.fill();
+  const sc=mix('#8f6a86','#5b4558',n);
+  rr(346,500,272,74,24,sc);rr(330,530,44,92,18,mix('#7f5d77','#4f3c4c',n));rr(590,530,44,92,18,mix('#7f5d77','#4f3c4c',n));rr(354,566,256,48,14,mix('#a07a95','#654d61',n));
+  rr(370,512,58,50,16,'#e1a882');rr(548,516,46,44,14,'#9fc7c0');rr(360,612,8,24,2,'#5a3e3e');rr(596,612,8,24,2,'#5a3e3e');
+  const unread=S.id&&!S.phoneDone;rr(466,566,30,15,4,'#2b2b38');rr(468,568,26,11,3,unread?'#bff3e2':'#6b7a86');if(unread)glow(481,573,30,'159,227,208',.35+.25*Math.sin(t*.005));
+  // 床
+  rr(bb.x,382,bb.w,98,16,mix('#6d5473','#46364b',n));rr(bb.x-6,548,bb.w+12,20,6,'#5a4148');
+  rr(bb.x-6,468,bb.w+12,84,14,'#ece0d8');
+  if(v.bed===2){rr(bb.x+14,446,bb.w/2-24,34,14,'#fbf3ec');rr(bb.x+bb.w/2+10,446,bb.w/2-24,34,14,'#fbf3ec');
+    if(id==='couple'){rr(bb.x-6,488,bb.w/2+14,64,14,v.bl);ctx.strokeStyle='rgba(120,100,110,.25)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bb.x+bb.w/2+20,510);ctx.lineTo(bb.x+bb.w-16,510);ctx.stroke()}
+    else rr(bb.x-6,488,bb.w+12,64,14,v.bl)}
+  else{rr(bb.x+40,446,bb.w-80,34,14,'#fbf3ec');rr(bb.x-6,488,bb.w+12,64,14,v.bl)}
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bb.x+10,500);ctx.lineTo(bb.x+bb.w-10,500);ctx.stroke();
+  if(id==='migrant'){rr(708,540,48,80,8,'#c77b5a');rr(722,530,20,12,4,'#7a4a3a');rr(708,572,48,6,2,'#9a5a44');rr(716,590,16,14,2,'#f1d38a')}
+  if(id==='family'){rr(296,646,22,22,3,'#e06a5a');rr(320,652,18,18,3,'#f3c64a');rr(306,630,18,18,3,'#6fa3d8');ctx.fillStyle='#7fc39a';ctx.beginPath();ctx.arc(660,650,14,0,7);ctx.fill();rr(640,660,8,8,2,'#e06a5a')}
+}
+function frame(t){
+  const dt=Math.min(50,t-(frame.lt||t));frame.lt=t;
+  S.night+=(((hh()-20)/4)-S.night)*.02;S.clk+=(hh()-S.clk)*.03;
+  for(const d of RAIN){d.y+=d.v*dt;d.x-=d.v*dt*.22;if(d.y>300){d.y=50+Math.random()*30;d.x=410+Math.random()*290}}
+  const {W,H,s,ox,oy}=L,v=VIS[S.id||'renter'],n=S.night;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const wg=ctx.createLinearGradient(0,0,0,H);wg.addColorStop(0,mix(v.wall,'#17121f',.35+n*.45));wg.addColorStop(1,mix(v.wall,'#17121f',n*.4));ctx.fillStyle=wg;ctx.fillRect(0,0,W,H);
+  const fy=oy+480*s;ctx.fillStyle=mix(v.floor,'#1a1318',n*.45);ctx.fillRect(0,fy,W,H-fy);
+  ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1;for(let y=fy+14*s,i=1;y<H;y+=(10+i*5)*s,i++){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,fy-4*s,W,6*s);
+  ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);
+  drawRoom(t);
+  ctx.restore();
+  ctx.fillStyle=`rgba(12,8,22,${.08+n*.3})`;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);ctx.globalCompositeOperation='lighter';
+  const warm=.16+Math.min(.12,S.log.filter(l=>l.tag==='care').length*.04);
+  glow(212,470,300,'255,170,110',warm);glow(530,200,190,'200,170,255',.06+(SND.mode===1?.04:0));
+  for(const p of DUST){p.y-=p.v*dt*1.2;p.x+=Math.sin(t*.0006+p.p)*.15;if(p.y<240){p.y=680;p.x=Math.random()*1000}const near=Math.max(0,1-Math.hypot(p.x-212,p.y-470)/420);
+    ctx.fillStyle=`rgba(255,210,160,${(.15+.6*near)*(.5+.5*Math.sin(t*.002+p.p))})`;ctx.fillRect(p.x,p.y,2.2,2.2)}
+  if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&S.ap<=0)continue;const [x,y]=h.p();glow(x,y,64,'255,196,150',.07+.06*Math.sin(t*.0022+x))}
+  ctx.restore();
+  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(8,4,14,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  if(!document.hidden)requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){frame.lt=0;requestAnimationFrame(frame)}});
+function layout(){
+  const r=stage.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);L.W=r.width;L.H=r.height;
+  cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
+  const top=56,bot=window.matchMedia('(max-width:820px),(orientation:portrait) and (max-width:1024px)').matches?22:0;
+  L.s=Math.max(.05,Math.min(L.W/1000,(L.H-top-bot)/700));L.ox=(L.W-1000*L.s)/2;L.oy=top+(L.H-top-bot-700*L.s)/2;placeHS();
+}
+function buildHS(){hsBox.innerHTML=HS.map((h,i)=>`<button class="hs" type="button" data-h="${i}" aria-label="${h.l}"><span class="dot"></span><span class="lb">${h.l}</span></button>`).join('');placeHS();}
+function placeHS(){hsBox.querySelectorAll('.hs').forEach(b=>{const [x,y]=HS[+b.dataset.h].p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&HS[+b.dataset.h].k!=='bed')})}
+hsBox.addEventListener('click',e=>{const b=e.target.closest('.hs');if(b){SND.blip();go(HS[+b.dataset.h].k)}});
+new ResizeObserver(layout).observe(stage);
+
+/* ================= 面板與流程 ================= */
+const panel=$('#panel');let FN=[];
+function show(title,text,ch,extra=''){
+  FN=[];const btn=c=>{FN.push(c.fn);return `<button type="button" class="${c.chip?'chip'+(c.on?' on':''):'btn '+(c.cls||'')}" data-i="${FN.length-1}">${esc(c.l)}${c.s?`<span class="tag">${esc(c.s)}</span>`:''}</button>`};
+  const chips=ch.filter(c=>c.chip).map(btn).join(''),main=ch.filter(c=>!c.chip).map(btn).join('');
+  panel.innerHTML=`<div class="meta">${S.id?esc(ID[S.id].name)+' · ':''}${hh()}:00 · 精力 ${Math.max(0,S.ap)}/4</div><h2>${esc(title)}</h2>${text?`<div class="txt">${esc(text)}</div>`:''}${extra}${chips?`<div class="chips">${chips}</div>`:''}<div class="ch">${main}</div>`;
+  panel.scrollTop=0;
+}
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=FN[+b.dataset.i];if(f){SND.blip();f(b)}});
+function hud(){$('#clock').textContent=hh()+':00';$('#ap').innerHTML=[0,1,2,3].map(i=>`<i class="${i<S.ap?'':'off'}"></i>`).join('');placeHS()}
+const evReady=()=>!S.evDone&&S.log.length>=2&&(S.id!=='couple'||S.phoneDone);
+function idle(){
+  if(evReady())return event();
+  if(S.ap<=0)return show('精力用完了','時鐘指向午夜，身體比你先一步說了晚安。是時候把今天收起來了。',[{l:'躺上床，結束今晚',cls:'pri',fn:()=>sleep()}]);
+  show(hh()+':00 的房間',`還有 ${S.ap} 點精力。點一下發著微光的物件，順序由你決定。`,[
+    ...HS.map(h=>({l:h.l,chip:true,fn:()=>go(h.k)}))]);
+}
+function result(title,text){
+  const next=S.ap<=0?{l:'精力用完了，上床睡覺',cls:'pri',fn:()=>sleep()}:{l:'回到房間',cls:'pri',fn:()=>idle()};
+  show(title,text,[next]);
+}
+function go(k){
+  if(!S.id||S.ended)return;
+  if(k==='bed')return bed();
+  if(S.ap<=0)return idle();
+  if(evReady())return event();
+  ({desk,kitchen,phone,window:win})[k]();
+}
+function desk(){
+  show('書桌・筆電','筆電還開著，游標在空白處一閃一閃。今晚要拿它做什麼呢？',[
+    {l:'處理未完的工作',s:'花費 1 精力',fn:()=>{spend('work',null,0,FRAG.work);result('把工作往前推一點',ID[S.id].work)}},
+    {l:'寫下此刻真實的心情',s:'花費 1 精力・會寫進今晚的晚安信',fn:()=>write()},
+    {l:'先不要，回到房間',cls:'ghost',fn:()=>idle()}]);
+}
+function write(){
+  show('此刻的心情','',[
+    {l:'收進今晚',cls:'pri',fn:()=>{const ta=$('#diary'),v=ta.value.trim();if(!v){$('#dmsg').textContent='寫一個字也可以，或者先回到房間。';ta.focus();return}
+      document.body.classList.remove('typing');ta.blur();S.diary.push(v);spend('write',null,0,null);
+      show('被好好收下了','你按下儲存。螢幕上的字一個一個安靜地躺好，像終於找到了可以休息的地方。',[{l:S.ap<=0?'精力用完了，上床睡覺':'回到房間',cls:'pri',fn:()=>S.ap<=0?sleep():idle()}],`<div class="echo">${esc(echo(v))}</div>`)}},
+    {l:'先不寫了',cls:'ghost',fn:()=>{document.body.classList.remove('typing');idle()}}],
+   `<label class="meta" for="diary">不需要完整、也不需要正確。寫下的字只會存在這台裝置上。</label><textarea id="diary" maxlength="300" placeholder="今天其實……"></textarea><div class="meta" id="dmsg" aria-live="polite"></div>`);
+  const ta=$('#diary');
+  ta.addEventListener('focus',()=>{document.body.classList.add('typing');setTimeout(()=>{layout();panel.querySelector('.btn.pri')?.scrollIntoView({block:'nearest'})},320)});
+  ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta){document.body.classList.remove('typing');layout()}},180));
+}
+function kitchen(){
+  const I=ID[S.id],first=!S.kitchenSeen;
+  show('廚房・餐桌',first?I.kitchen:'你又晃回廚房。冰箱的燈亮起來，像一個永遠在等你的朋友。',[
+    ...FOOD.map(([l,tag],i)=>({l,s:'花費 1 精力',fn:()=>{S.kitchenSeen=true;if(i===1)S.tea=true;spend('food',tag,1,i===2?FRAG.beer:FRAG.care);result(l,first?I.food[i]:GEN_FOOD[i])}})),
+    {l:'什麼都不吃，回到房間',cls:'ghost',fn:()=>idle()}]);
+}
+function phone(){
+  const I=ID[S.id];
+  if(S.phoneDone)return show('沙發・手機','你窩進沙發又滑了一下手機，暫時沒有新訊息，螢幕的光淡淡地照著你的臉。',[
+    {l:'開啟勿擾模式，把手機扣在抱枕下',s:'花費 1 精力',fn:()=>{spend('phone2','boundary',1,null);result('勿擾模式','螢幕扣下的那一刻，整個房間好像大了一點。今晚剩下的時間，是你自己的。')}},
+    {l:'看幾支小動物影片',s:'花費 1 精力',fn:()=>{spend('phone2','blank',1,null);result('小動物影片','一隻柴犬在雪地裡打滾，你笑出聲。有時候療癒就是這麼簡單。')}},
+    {l:'回到房間',cls:'ghost',fn:()=>idle()}]);
+  show('沙發・手機',I.phone+'\n\n你想怎麼回應？沒有標準答案，每一種都會被溫柔接住。',[
+    ...I.pa.map(([l,r],i)=>({l,s:PHONE_L[i]+'・花費 1 精力',fn:()=>{S.phoneDone=true;spend('phone',PHONE_T[i],2,PHONE_F[PHONE_T[i]]);result(PHONE_L[i],r)}})),
+    {l:'先不看，回到房間',cls:'ghost',fn:()=>idle()}]);
+}
+function win(){
+  show('窗邊・收音機','窗外的城市還醒著。收音機放在窗台上，指針微微發著光。',[
+    ...['關閉','城市微雨','深夜白噪音'].map((l,m)=>({l,chip:true,on:SND.mode===m,fn:()=>{SND.set(m);win()}})),
+    {l:'接收城市電波',s:'花費 1 精力・偷聽這座城市裡陌生人的故事',fn:()=>{let pool=RADIO.filter((_,i)=>!S.heard.includes(i));if(!pool.length){S.heard=[];pool=RADIO}const st=pick(pool);S.heard.push(RADIO.indexOf(st));
+      spend('radio','city',1,FRAG.radio);SND.tone(880,.03,1.2);result('城市電波','轉動旋鈕，沙沙聲裡浮出一個聲音——\n\n'+st)}},
+    {l:'靜靜看一會兒窗外',s:'花費 1 精力',fn:()=>{spend('gaze','blank',1,FRAG.gaze);result('看著窗外',(SND.mode===1?'雨絲斜斜地劃過玻璃，':'')+'你把額頭靠在微涼的玻璃上。對面大樓還有幾扇窗亮著，每一扇裡都有一個還沒睡的人。你們互不認識，卻一起守著這個夜晚。')}},
+    {l:'回到房間',cls:'ghost',fn:()=>idle()}],`<div class="meta">環境音切換不花精力，隨時可以改。</div>`);
+}
+function event(){
+  const E=ID[S.id].ev;S.evDone=true;
+  show(E.t,E.x,E.a.map(([l,r,tag])=>({l,fn:()=>{S.evTag=tag;S.evFrag=`${E.t}的那一刻，`+({care:'你先把自己照顧好了',boundary:'你替自己守住了一點空間',honest:'你願意把心裡的話說出口',blank:'你允許自己先放下'})[tag]+'，這比你以為的還要勇敢。';
+    show(E.t,r,[S.toEnd?{l:'睡吧',cls:'pri',fn:()=>end()}:S.ap<=0?{l:'精力用完了，上床睡覺',cls:'pri',fn:()=>sleep()}:{l:'回到房間',cls:'pri',fn:()=>idle()}])}})),`<div class="meta">突發的小插曲・不花精力</div>`);
+}
+function bed(){
+  const extra=S.id==='couple'?'另一側的枕頭還是平的，但床單很軟。':S.id==='family'?'客廳的燈關掉之前，你最後看了一眼散落的積木。':S.id==='migrant'?'行李箱靜靜立在床邊，像一個陪你出遠門的老朋友。':'單人床剛好裝得下一個累了一天的你。';
+  show('床鋪',extra+(S.ap>0?`\n\n還剩 ${S.ap} 點精力。提早結束今晚也完全沒關係。`:''),[{l:'躺下，結束今晚',cls:'pri',fn:()=>sleep()},...(S.ap>0?[{l:'再待一會兒',cls:'ghost',fn:()=>idle()}]:[])]);
+}
+function sleep(){if(!S.evDone&&S.log.length>=1){S.toEnd=true;return event()}end()}
+
+/* ================= 結算：晚安明信片 ================= */
+const LS='cityGlimmer.album.v1';
+const load=()=>{try{const a=JSON.parse(localStorage.getItem(LS));return Array.isArray(a)?a:[]}catch(e){return[]}};
+const store=a=>{try{localStorage.setItem(LS,JSON.stringify(a));return true}catch(e){return false}};
+function pickBadge(){
+  if(!S.log.length)return'sleep';
+  const sc={};const add=(k,v)=>{if(k)sc[k]=(sc[k]||0)+v};
+  S.log.forEach(l=>add(l.tag,l.w));add(S.evTag,1);if(S.diary.length)add('write',1.5);
+  let best='care',bv=0;for(const k of ['honest','boundary','suppress','write','blank','care','city'])if((sc[k]||0)>bv){bv=sc[k];best=k}
+  return best;
+}
+function letter(){
+  const I=ID[S.id],P=[I.open];
+  if(!S.log.length)P.push(FRAG.early);
+  const fr=[...new Set(S.log.map(l=>l.frag).filter(Boolean))];
+  P.push(...fr.slice(0,3));if(S.evFrag)P.push(S.evFrag);if(S.rain)P.push(FRAG.rain);
+  if(S.diary.length){const d=S.diary.join('／');P.push(`你在日記裡寫下：「${trunc(d,80)}」`+echo(d))}
+  P.push(`現在是 ${hh()}:00，城市的燈一盞一盞熄了，你也可以把今天放下。晚安，明天的事，明天再說。`);
+  return P;
+}
+function snap(){try{const o=document.createElement('canvas');o.width=560;o.height=392;o.getContext('2d').drawImage(cv,L.ox*dpr,L.oy*dpr,1000*L.s*dpr,700*L.s*dpr,0,0,560,392);return o.toDataURL('image/jpeg',.72)}catch(e){return''}}
+function end(){
+  S.ended=true;placeHS();
+  const d=new Date(),pad=x=>String(x).padStart(2,'0');
+  const e={k:Date.now(),id:S.id,date:`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`,time:hh()+':00',badge:pickBadge(),letter:letter(),img:snap()};
+  const a=load();a.unshift(e);let ok=store(a);
+  if(!ok){a.forEach((x,i)=>{if(i>3)x.img=''});ok=store(a)}
+  if(!ok){e.img='';ok=store(a)}
+  show('晚安','今晚已經寫成一張明信片了。',[{l:'再看一次明信片',cls:'pri',fn:()=>openCard(e,true,ok)},{l:'回到主畫面',cls:'ghost',fn:()=>toTitle()}]);
+  openCard(e,true,ok);
+}
+function cardHTML(e){
+  const B=BADGES[e.badge]||BADGES.care,I=ID[e.id]||ID.renter;
+  return `<article class="pc"><div class="ph">${e.img?`<img src="${esc(e.img)}" alt="那一晚的房間">`:'<div class="noimg"></div>'}<div class="pm">${esc(e.date)}<br>${esc(e.time)}<br>深夜部屋</div></div>
+  <div class="pb"><div class="stamp" style="--c:${B.c}"><b>${B.g}</b><small>${esc(B.n)}</small></div><p class="to">給今晚的${esc(I.name)}：</p>${e.letter.map(p=>`<p>${esc(p)}</p>`).join('')}<p class="sig">寄自 城市微光・深夜部屋</p></div></article>`;
+}
+const cardOv=$('#card'),albOv=$('#album');
+function openCard(e,fresh,saved){
+  const B=BADGES[e.badge]||BADGES.care;
+  cardOv.innerHTML=`<div class="wrap">${cardHTML(e)}<p class="award">${fresh?`獲得心靈徽章《${esc(B.n)}》`+(saved?'，已收進記憶相簿。':'。（這台裝置的儲存空間不足，這張暫時無法存進相簿）'):`《${esc(B.n)}》`}</p>
+   <div class="cta">${fresh?'<button class="btn pri" data-c="again" type="button">再過一晚</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>':'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
+  cardOv.classList.add('on');cardOv.scrollTop=0;cardOv.querySelector('.btn')?.focus({preventScroll:true});
+  if(fresh)SND.tone(523,.04,1.6),setTimeout(()=>SND.tone(784,.035,2),220);
+}
+cardOv.addEventListener('click',ev=>{const c=ev.target.closest('[data-c]')?.dataset.c;if(!c)return;SND.blip();cardOv.classList.remove('on');
+  if(c==='again')newNight(S.id);else if(c==='album')openAlbum();else if(c==='title')toTitle();else if(c==='back')openAlbum()});
+function openAlbum(){
+  const a=load(),got=new Set(a.map(x=>x.badge));
+  albOv.innerHTML=`<div class="wrap"><div class="ahead"><h2>記憶相簿</h2><button class="btn" data-a="close" type="button">關閉</button></div>
+   <p class="meta">已收集 ${got.size} / ${Object.keys(BADGES).length} 枚心靈徽章・${a.length} 張晚安明信片</p>
+   <div class="badges">${Object.entries(BADGES).map(([k,b])=>`<div class="bd ${got.has(k)?'':'off'}" style="--c:${b.c}"><i>${b.g}</i>${got.has(k)?esc(b.n):'尚未遇見'}</div>`).join('')}</div>
+   ${a.length?`<div class="grid">${a.map((e,i)=>`<button class="ent" data-a="${i}" type="button">${e.img?`<img src="${esc(e.img)}" alt="">`:'<div class="noimg"></div>'}<b>《${esc((BADGES[e.badge]||BADGES.care).n)}》</b><span>${esc(e.date)} · ${esc((ID[e.id]||ID.renter).name)}</span></button>`).join('')}</div>`
+   :'<div class="empty">相簿還是空的。<br>度過第一個夜晚之後，晚安明信片會收在這裡。</div>'}</div>`;
+  albOv.classList.add('on');albOv.scrollTop=0;
+}
+albOv.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;SND.blip();const v=b.dataset.a;albOv.classList.remove('on');if(v!=='close'){const e=load()[+v];if(e)openCard(e,false)}});
+function toTitle(){S.id=null;S.ended=false;S.ap=4;hud();buildHS();cardOv.classList.remove('on');albOv.classList.remove('on');$('#title').classList.add('on');panel.innerHTML='';
+  $('#openAlbum').textContent=`記憶相簿（${load().length}）`}
+$('#ids').innerHTML=Object.entries(ID).map(([k,I])=>`<button class="idc" type="button" data-id="${k}"><span class="ic" style="--c:${I.c}">${I.g}</span><b>${I.name}</b><em>${I.sub}</em><span>${I.line}</span></button>`).join('');
+$('#ids').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;SND.blip();$('#title').classList.remove('on');newNight(b.dataset.id)});
+$('#openAlbum').addEventListener('click',()=>openAlbum());
+$('#snd').addEventListener('click',()=>{SND.set((SND.mode+1)%3);if(S.id&&panel.querySelector('.chip.on'))win()});
+$('#home').addEventListener('click',()=>{if(!S.id||S.ended)return toTitle();
+  show('要回到主畫面嗎？','今晚還沒結束，現在離開的話，這一晚不會寫成明信片。',[{l:'回到主畫面',cls:'pri',fn:()=>toTitle()},{l:'留在房間',cls:'ghost',fn:()=>idle()}])});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(albOv.classList.contains('on'))albOv.classList.remove('on');else if(cardOv.classList.contains('on')&&!S.ended)cardOv.classList.remove('on')}});
+
+/* 手機虛擬鍵盤：以 visualViewport 調整版面高度，避免輸入框被遮住 */
+function vv(){const v=window.visualViewport,r=document.documentElement.style;r.setProperty('--vh',(v?v.height:innerHeight)+'px');r.setProperty('--vt',(v?v.offsetTop:0)+'px')}
+if(window.visualViewport){visualViewport.addEventListener('resize',vv);visualViewport.addEventListener('scroll',vv)}
+window.addEventListener('resize',vv);vv();
+
+toTitle();layout();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
