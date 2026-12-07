@@ -513,7 +513,7 @@ function weekTone(ph){const c={};if(!ph.some(Boolean))return 'blank';ph.forEach(
 /* ================= 狀態 ================= */
 const S={id:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20,scene:'title',fade:0,fadeT:0,ptime:'18:42'};
 const hh=()=>20+(4-S.ap);
-function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,scene:'room',fadeT:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
+function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,scene:'room',fadeT:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
   const C=D(),pv=progOf(id).ph[S.day-2],re=S.day>1&&C.re&&C.re[pv]?C.re[pv]+'\n\n':'';if(S.day>1&&!C.ev)S.evDone=true;
   show(`第${S.day}夜・${DAYS[S.day-1]}《${C.t}》`,(S.day>1?re+C.intro:ID[id].intro)+'\n\n房間裡有幾樣東西正微微發著光。想先做什麼都可以，床鋪也隨時可以讓今晚提早結束。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);}
 function spend(kind,tag,w,frag){S.ap--;S.log.push({kind,tag,w:w||1,frag});hud();}
@@ -537,7 +537,7 @@ const SND={ac:null,mode:0,
   set(m){this.mode=m;this.unlock();if(!this.ac)return;const t=this.ac.currentTime;this.gR.gain.setTargetAtTime(m===1?.32:0,t,.6);this.gN.gain.setTargetAtTime(m===2?.55:0,t,.8);
     if(m===1)S.rain=true;$('#snd').textContent='環境音：'+['關閉','城市微雨','深夜白噪音'][m];},
   tone(f,v,d){if(!this.ac||this.ac.state!=='running')return;const t=this.ac.currentTime,o=this.ac.createOscillator(),g=this.ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+.05)},
-  ak:null,amb(k){this.ak=k;if(!this.ac)return;const t=this.ac.currentTime,c={office:[170,.22],train:[340,.75],street:[900,.16]}[k]||[300,0];this.fA.frequency.setTargetAtTime(c[0],t,.4);this.gA.gain.setTargetAtTime(c[1],t,.8)},
+  ak:null,amb(k){this.ak=k;if(!this.ac)return;const t=this.ac.currentTime,c={office:[170,.22],train:[340,.75],street:[900,.16],bar:[520,.12],park:[700,.1]}[k]||[300,0];this.fA.frequency.setTargetAtTime(c[0],t,.4);this.gA.gain.setTargetAtTime(c[1],t,.8)},
   chime(){this.tone(659,.05,.7);setTimeout(()=>this.tone(523,.05,.9),380)},
   blip(){this.tone(pick([523,587,659,784]),.05,.6)},
   ping(){this.tone(pick([1175,1319,1568]),.025,.22)},
@@ -547,6 +547,7 @@ const SND={ac:null,mode:0,
 };
 const unlockOnce=()=>SND.unlock();
 ['pointerdown','touchend','keydown'].forEach(e=>document.addEventListener(e,unlockOnce,{capture:true,passive:true}));
+setInterval(()=>{if(S.scene==='bar'){const r=pick([196,220,262,294,330,392]);SND.tone(r,.03,1.6);setTimeout(()=>SND.tone(r*1.5,.02,1.2),280)}else if(S.scene==='park'&&Math.random()<.7)for(let i=0;i<3;i++)setTimeout(()=>SND.tone(4200,.006,.05),i*90)},1400);
 setInterval(()=>{if(SND.mode===2&&Math.random()<.5)SND.tone(pick([392,440,523,587,659])/2,.035,3.2)},6500);
 
 /* ================= 像素繪圖引擎（低解析離屏畫布 → 最近鄰整數放大） ================= */
@@ -619,7 +620,7 @@ const BLD=[],STARS=[],RAIN=[],DUST=[];
   for(let i=0;i<40;i++)RAIN.push({x:100+rng()*72,y:15+rng()*57,v:.06+rng()*.04});
   for(let i=0;i<40;i++)DUST.push({x:rng()*250,y:65+rng()*105,v:.001+rng()*.0025,p:rng()*6})})();
 function bedBox(){const v=VIS[S.id||'renter'];return v.bed===1?{x:770,w:210}:{x:690,w:290}}
-const HS=[{k:'desk',l:'書桌・筆電',p:()=>[136,470]},{k:'kitchen',l:'廚房・餐桌',p:()=>[235,292]},{k:'phone',l:'沙發・手機',p:()=>[480,560]},{k:'window',l:'窗邊・收音機',p:()=>[520,178]},{k:'bed',l:'床鋪',p:()=>{const b=bedBox();return[b.x+b.w/2,470]}}];
+const HS=[{k:'desk',l:'書桌・筆電',p:()=>[136,470]},{k:'kitchen',l:'廚房・餐桌',p:()=>[235,292]},{k:'phone',l:'沙發・手機',p:()=>[480,560]},{k:'window',l:'窗邊・收音機',p:()=>[520,178]},{k:'out',l:'玄關・出門走走',p:()=>[356,86]},{k:'bed',l:'床鋪',p:()=>{const b=bedBox();return[b.x+b.w/2,470]}}];
 
 function drawWin(t,nq){
   const x=100,y=15,w=60,h=57,rain=SND.mode===1;
@@ -655,6 +656,8 @@ function drawRoom(t){
   circ(75,30,7,'#6b4a52');circ(75,30,6,'#f3e6d8');for(const [a,b] of [[75,24],[75,36],[69,30],[81,30]])R(a,b,1,1,'#6b4a52');
   const ha=((S.clk%12)/12)*Math.PI*2-Math.PI/2,ma=(S.clk%1)*Math.PI*2-Math.PI/2;
   ln(75,30,75+Math.cos(ha)*3,30+Math.sin(ha)*3,'#3a2a30');ln(75,30,75+Math.cos(ma)*5,30+Math.sin(ma)*5,'#3a2a30');
+  // 門邊的掛勾：外套與鑰匙（出門走走）
+  {const co=me().coat;R(86,30,13,2,'#6b4a3a');R(88,32,1,2,'#3a2a24');R(96,32,1,2,'#3a2a24');poly([[86,34],[92,33],[93,58],[85,58]],co);R(88,34,3,10,dk(co,.2));R(86,57,7,1,dk(co,.3));R(96,34,1,5,'#c8c8d0');R(95,39,3,3,'#e0c050');R(96,40,1,1,'#8a6a20');box(86,114,5,4,'#3a3a4a');box(92,115,5,3,'#e8e4dc')}
   // 掛畫
   if(id==='family'){box(184,52,26,19,'#fffaf0');circ(190,57,3,'#f3b54a');ln(186,69,193,62,'#e06a5a');ln(193,62,200,69,'#e06a5a');R(199,59,7,9,'#7fb0d8');R(201,61,3,3,'#fffaf0')}
   else if(id==='couple'){box(186,50,28,20,'#e9d7c6');R(188,52,24,16,'#7f84ad');R(194,57,4,9,'#f1c9b0');R(194,56,4,2,'#3a2a30');R(201,57,4,9,'#f1c9b0');R(201,56,4,2,'#6a4030');R(199,61,1,1,'#e06a7a')}
@@ -870,6 +873,164 @@ function sceneTrain(t,dt){
   R(V.x0,V.y0,W,V.y1-V.y0,'rgba(14,16,36,.2)');
 }
 
+/* ================= 外出：巷口酒館、河濱公園、街上走走 ================= */
+const OUTF={care:'你在外面也記得照顧自己。',city:'你和這座城市裡的陌生人，交換了一點溫度。',honest:'你對著外面的世界，說了一句真心話。',boundary:'你守住了屬於自己的夜晚。',blank:'你讓自己在外面好好發了一會兒呆。',suppress:'你又先替別人想了一次——下次，也可以先想想自己。',write:'你把心事寫在餐巾紙上，帶回了家。'};
+const OUT={
+ bar:{n:'巷口的小酒館',s:'bar',l:'巷口的小酒館',d:'爵士樂、暖黃的燈、會聊天的調酒師',
+  arr:'巷子底有一間只有八個座位的小酒館。木門推開，門上的鈴鐺響了一聲，爵士樂和暖黃的燈一起把你包住。',sub:'「歡迎，坐吧檯嗎？」',
+  ev:[{t:'調酒師的問題',b:[150,48,'今天想喝什麼樣的心情？'],x:'調酒師擦著杯子，抬頭問你：「今天想喝什麼樣的心情？」',a:[
+     ['「有點累，給我溫暖一點的。」','他調了一杯熱的蘋果肉桂，沒有放酒。「累的時候，先讓身體暖起來。」你捧著杯子，手心慢慢熱了。','care'],
+     ['「老實說，今天很糟。」','他沒多問，只把一杯顏色很淺的酒推到你面前：「這杯叫『明天再說』。」你笑了，覺得被輕輕接住。','honest'],
+     ['「隨便，你決定就好。」','他給你一杯清清的琴通寧，就去忙別的客人了。沒有人在等你回答什麼，這樣剛剛好。','blank']]},
+   {t:'隔壁的陌生人',b:[34,62,'可以借我講一下話嗎？'],x:'隔壁座位的人喝得臉有點紅，轉過來對你說：「不好意思……我今天被分手了，可以借我講一下話嗎？」',a:[
+     ['安靜地聽對方說完','對方說了很久，最後說：「謝謝你，陌生人。」你們碰了一下杯。這座城市很大，但今晚至少有一個人沒有一個人喝酒。','city'],
+     ['也說說自己今天的事','你說了辦公室、說了捷運。對方說：「原來大家都一樣累啊。」你們同時笑了出來。','honest'],
+     ['溫和地說：「我今天想一個人靜一下。」','對方愣了一下，點點頭：「也是，抱歉。」你喝了一口酒。替自己留一點空間，不需要愧疚。','boundary']]},
+   {t:'駐唱的老歌',b:[226,70,'下一首，送給今天也撐過來的人。'],x:'角落的駐唱拿起吉他：「下一首，送給今天也撐過來的人。」前奏一下，是你高中時天天在聽的那首歌。',a:[
+     ['跟著小聲地哼','你哼到副歌，眼眶有點熱。原來那個十七歲的自己，一直都還在。','blank'],
+     ['在餐巾紙上寫下想說的話','你寫了一句只有自己看得懂的話，把餐巾紙摺好收進口袋。有些心事，寫下來就輕了。','write'],
+     ['錄一小段，傳給很久沒聯絡的朋友','三分鐘後對方回：「天啊這首！你在哪？」你們聊了起來，好像中間那幾年不存在一樣。','honest']]},
+   {t:'群組喊續攤',b:null,x:'手機震了一下。同事群組：「我們在信義續攤！你要不要來？主管也在喔～」',a:[
+     ['回：「今天先不了，你們玩得開心！」','送出之後你把手機翻面。今晚是你的，不用拿去換人情。','boundary'],
+     ['還是去露個臉吧','你結了帳、叫了車，到了那裡笑了一個小時。回家的路上臉好痠，你對自己說：下次可以不用這麼勉強。','suppress'],
+     ['已讀，再點一杯','你把手機收進包包，對調酒師說：「一樣的，再一杯。」這個夜晚不需要分享給任何人。','blank']]}]},
+ park:{n:'河濱公園',s:'park',l:'河濱公園',d:'河面的倒影、晚風、遛狗的人',
+  arr:'你沿著堤防走到河濱公園，在長椅上坐下。風從河面吹過來，對岸大樓的燈倒映在水裡，一晃一晃的。',sub:'風好涼。',
+  ev:[{t:'跑過來的柴犬',fx:'dog',b:[70,128,'汪！'],x:'一隻柴犬拖著牽繩衝到你腳邊，主人在後面喊：「麻糬！不好意思不好意思——」',a:[
+     ['蹲下來摸摸麻糬','麻糬把頭塞進你手心，尾巴搖成一團。主人笑著說：「牠很少這樣，大概是知道你今天很累。」','care'],
+     ['跟主人聊幾句','主人說他每天這個時間都來，因為「只有這時候，城市是安靜的」。你點點頭，覺得好像找到了一個同伴。','city'],
+     ['笑著把牽繩遞回去','麻糬被牽走時，還回頭看了你兩次。很小的一件事，卻讓你嘴角一直放不下來。','blank']]},
+   {t:'長椅上的口琴',fx:'harm',b:[226,84,'這首，聽過嗎？'],x:'隔壁長椅的老先生拿出口琴，吹起一首很老的歌。吹完，他轉頭問你：「這首，聽過嗎？」',a:[
+     ['「聽過，我阿嬤很愛唱。」','老先生的眼睛亮了：「那你阿嬤品味很好。」他又吹了一次，你在心裡跟著唱完了整首。','honest'],
+     ['安靜地替他拍拍手','老先生點頭致意，又吹了下一首。你們沒有再說話，但這段時間一點也不寂寞。','city'],
+     ['閉上眼睛，只是聽','口琴聲混著河水聲。你很久沒有這樣什麼都不想，只是聽了。','blank']]},
+   {t:'沒有人的盪鞦韆',x:'遊樂區的鞦韆空著，在風裡輕輕晃。旁邊的告示牌寫著「十二歲以下使用」。',a:[
+     ['管他的，坐上去盪','你盪得很高，風灌進外套裡。落下的那一瞬間，好像把一整天的重量都甩出去了。','blank'],
+     ['在旁邊伸展、深呼吸','你把肩膀轉一轉，聽見骨頭喀喀響。原來你一直都繃得這麼緊。','care'],
+     ['打一通電話給很久沒聯絡的人','電話響了三聲就接了：「欸？怎麼突然打來？」你說：「沒事，就想聽聽你的聲音。」','honest']]},
+   {t:'夜跑的人掉了東西',fx:'run',x:'一個夜跑的人從你面前跑過，一隻藍牙耳機從他口袋掉出來，在步道上滾了兩圈。',a:[
+     ['撿起來，追上去還他','你喘著氣把耳機遞過去，他嚇了一跳，笑著說：「謝謝！要不要一起跑一圈？」你笑著搖頭，心跳卻輕快了起來。','city'],
+     ['撿起來，放在路燈下明顯的地方','你把耳機放在路燈底座上，拍了張照，萬一他回來找。做好一件小事，就夠了。','care'],
+     ['看著他跑遠，坐回長椅','他一下子就跑進黑暗裡了。你想：每個人都在用自己的方式，消化今天。','blank']]}]},
+ walk:{n:'附近的街上',s:'street',l:'街上走走',d:'沒有目的地，讓腳步替你消化今天',
+  arr:'你換上球鞋出門。沒有目的地，只是想走一走，讓腳步替你把今天慢慢消化掉。',sub:'晚上的空氣，比白天好聞一點。',
+  ev:[{t:'滷味攤的阿姨',b:[150,96,'今天又加班喔？'],x:'巷口滷味攤的阿姨認出你：「這麼晚？今天又加班喔？」她多夾了一顆滷蛋進你的袋子。',a:[
+     ['「謝謝阿姨，今天真的好累。」','阿姨說：「累就要吃，吃飽才有力氣煩惱。」你提著熱熱的袋子，覺得被這條街照顧著。','honest'],
+     ['笑著收下，再買一杯熱豆漿','你邊走邊喝，熱豆漿從喉嚨一路暖到胃。照顧自己，原來可以這麼簡單。','care'],
+     ['「不用啦，這樣阿姨會虧錢。」','阿姨揮揮手：「囉嗦，拿去。」你推不掉，只好收下。偶爾讓別人對你好，也沒有關係的。','suppress']]},
+   {t:'騎樓下的歌聲',x:'騎樓下，有個年輕人抱著吉他，唱著自己寫的歌。琴盒裡只有幾枚銅板，路過的人都沒有停下來。',a:[
+     ['停下來，聽完一整首','他唱完看到你，有點害羞地說：「謝謝你聽完。」你說：「寫得很好。」你們都知道，這句話今晚很重要。','city'],
+     ['放一枚五十元進琴盒','銅板落下「叮」的一聲。他對你點點頭，換了一首比較快樂的歌。','care'],
+     ['跟著節奏，慢慢往前走','歌聲在背後越來越遠，你的腳步卻不知不覺跟上了節拍。','blank']]},
+   {t:'夜班的店員',x:'你走進便利商店，只是想吹一下冷氣。結帳時，夜班店員打了個大哈欠，然後很不好意思地對你笑。',a:[
+     ['「辛苦了，夜班很累吧。」','店員愣了一下，然後笑開：「謝謝，你也是。」兩個在深夜醒著的人，互相說了一聲辛苦了。','honest'],
+     ['買一支冰淇淋犒賞自己','十二月吃冰淇淋有點任性，但很好吃。今天的你，值得一點任性。','care'],
+     ['在窗邊的座位坐一下，看街上','你看著窗外的車一台一台開過。有人趕著回家，有人剛要出門。你只是在這裡，暫停一下。','blank']]},
+   {t:'問路的旅人',b:[150,96,'Excuse me…'],x:'一個背著大背包的旅人拿著手機走過來，用不太流利的中文問你：「請問……捷運站，怎麼走？」',a:[
+     ['直接帶他走到捷運站口','一路上他說他從京都來，第一次來台灣。到了站口，他對你深深鞠了一躬。你突然覺得，這座城市也有一點是你的。','city'],
+     ['指個方向，比手畫腳說明','他重複了一次方向，比了個 OK。你看著他走遠，想起自己第一次來這座城市時，也是這樣問路的。','blank'],
+     ['老實說：「抱歉，我也不太熟。」','你們一起看他的手機地圖，研究了兩分鐘才找到。「我們都是迷路的人呢。」他笑著說。','honest']]}]}
+};
+S.seenOut=S.seenOut||{};
+function goOut(){
+  show('玄關・出門走走','你看了一眼掛在門邊的外套和鑰匙。今晚，要不要出去走走？\n\n外出時會遇到一些事，每做一個選擇花費 1 精力。',[
+    ...Object.entries(OUT).map(([k,P])=>({l:P.l,s:P.d,fn:()=>outing(k)})),
+    {l:'算了，待在家裡',cls:'ghost',fn:()=>idle()}]);
+}
+function outing(k){const P=OUT[k];S.out={k,n:0};OX.fx=null;OX.t0=performance.now();
+  fadeTo(()=>{S.scene=P.s;if(k==='walk'){initStreet(false);ST.x=-30;ST.tg=WAY[0]}placeHS();SND.amb(k==='walk'?'street':k);sub(P.sub);
+    show(P.n,P.arr,[{l:'待一會兒',cls:'pri',fn:()=>outEv()},{l:'還是回家吧',cls:'ghost',fn:()=>home()}])});
+}
+function outEv(){const k=S.out.k,P=OUT[k],seen=S.seenOut[k]=S.seenOut[k]||[];let pool=P.ev.filter((_,i)=>!seen.includes(i));if(!pool.length){seen.length=0;pool=P.ev}
+  const E=pick(pool);seen.push(P.ev.indexOf(E));S.out.n++;OX.fx=E.fx||null;OX.t0=performance.now();
+  if(k==='walk')ST.tg=WAY[Math.min(3,S.out.n)];
+  sub('');if(E.b)setTimeout(()=>bub(...E.b),k==='walk'?1600:500);if(!E.b)SND.ping();
+  show(E.t,E.x,[...E.a.map(([l,r,tag])=>({l,s:'花費 1 精力',fn:()=>{spend('out',tag,1,`今晚你出門去了${P.n}。`+OUTF[tag]);
+      show(E.t,r,[...(S.ap>0?[{l:'再待一下',cls:'pri',fn:()=>outEv()}]:[]),{l:S.ap>0?'回家':'累了，回家睡覺',cls:S.ap>0?'ghost':'pri',fn:()=>home()}])}})),
+    {l:'什麼都不做，回家',cls:'ghost',fn:()=>home()}],`<div class="meta">${esc(P.n)}・還有 ${S.ap} 點精力</div>`);
+}
+function home(){fadeTo(()=>{S.out=null;OX.fx=null;S.scene='room';SND.amb(null);sub('');placeHS();hud();
+  result('回到家','你把鑰匙掛回門邊，脫下外套。房間裡的燈還是一樣暖，好像一直在等你回來。')})}
+const OX={fx:null,t0:0,wx:-80};
+function arms(co,ly,lx,rx){const sk='#e8b896';poly([[lx-34,V.y1+2],[lx-8,V.y1+2],[lx+8,ly+8],[lx-4,ly]],co);R(lx-6,ly-2,8,7,'#eef0f4');R(lx,ly-4,12,10,sk);
+  poly([[rx+34,V.y1+2],[rx+8,V.y1+2],[rx-8,ly+8],[rx+4,ly]],dk(co,.12));R(rx-2,ly-2,8,7,'#eef0f4');R(rx-12,ly-4,12,10,sk)}
+function sceneBar(t,dt){
+  const W=V.x1-V.x0,fx=OX.fx;
+  ctx.drawImage(dgrad(W,100-V.y0,['#140a10','#22121a','#2e1820','#3a1e22']),V.x0,V.y0);
+  for(let y=Math.floor(V.y0/6)*6;y<100;y+=6)for(let x=Math.floor(V.x0/14)*14+((y/6)&1?7:0);x<V.x1;x+=14)R(x,y,13,5,'rgba(110,50,46,.16)');
+  // 酒櫃：背光的鏡面與三層酒瓶
+  box(36,18,178,72,'#4a2c1c');R(39,21,172,66,'#1a0f12');light(125,56,96,'#ffa850',.2);
+  for(const sy of [42,62,82]){for(let x=42;x<206;x+=7){const h=hash(x*3+sy),bh=8+(h*9|0),c=['#3a7a4a','#8a3a2a','#c8a040','#5a3a6a','#2a5a7a','#d8d0b0','#7a4a2a','#a86a3a'][(h*8|0)%8];
+      R(x,sy-bh,5,bh,c);R(x+1,sy-bh-3,3,3,dk(c,.3));R(x+1,sy-bh+1,1,bh-2,'rgba(255,255,255,.28)');if(h>.8)light(x+2,sy-bh/2,6,c,.25)}
+    R(38,sy,174,2,'#9a6a40');R(38,sy+2,174,1,'#3a2016')}
+  // 霓虹招牌
+  const nb=Math.floor(t/1800)%7===0&&t%1800<120?.3:1;ln(222,14,244,14,'#ff6ab0');ln(222,14,233,25,'#ff6ab0');ln(244,14,233,25,'#ff6ab0');R(233,25,1,9,'#ff6ab0');R(228,34,11,1,'#ff6ab0');circ(238,17,1,'#9fe3d0');light(233,22,24,'#ff4aa0',.3*nb);
+  circ(14,26,8,'#7fd8ff');circ(17,24,7,'#22121a');light(12,26,20,'#5ac8ff',.22);
+  // 吊燈
+  for(const lx of [70,125,180]){R(lx,V.y0,1,14-V.y0,'#120a0c');poly([[lx-5,13],[lx+6,13],[lx+8,19],[lx-7,19]],'#b07a3a');R(lx-2,19,5,1,'#fff0c0');light(lx,36,42,'#ffc070',.2,1.3)}
+  // 角落的駐唱
+  light(226,70,26,'#ffd8a0',.18,1.4);R(206,94,40,4,'#3a2418');personF(226,96,{coat:'#4a3a5a',hair:'#1e1a22',long:1,sit:1});
+  {const st=fx==='sing'||Math.floor(t/2000)%2;R(220,84,10,4,'#c88a4a');R(228,82,7,2,'#6a4a2a');R(223+(st?Math.floor(t/150)%2:0),85,1,2,'#e8b896')}
+  // 調酒師
+  bust(150,48,{coat:'#1e1c24',hair:'#2a1e20'});R(146,63,8,3,'#e8e4dc');R(148,64,4,2,'#8a2a2a');
+  {const w=Math.round(Math.sin(t*.005)*3);R(160+w,70,8,10,'rgba(220,235,250,.5)');R(161+w,70,6,1,'#ffffff');R(158+w,76,6,6,'#e8e8e0');R(166+w,74,4,5,'#e8b896')}
+  // 隔壁的陌生人
+  bust(32,62,{coat:'#5a6a8a',hair:'#3a2a20',down:fx!=='stranger'});R(23,61,6,2,'rgba(230,110,110,.35)');
+  // 吧檯
+  ctx.drawImage(dgrad(W,V.y1-100,['#8a5030','#6e3c22','#5a3018','#40200e']),V.x0,100);R(V.x0,100,W,1,'#c88a58');R(V.x0,101,W,1,'#a46a40');
+  for(let x=Math.floor(V.x0/10)*10;x<V.x1;x+=10)if(hash(x)>.5)R(x,104+(hash(x+3)*60|0),6,1,'rgba(255,220,180,.06)');
+  light(125,104,90,'#ffb060',.14,.3);
+  R(40,104,16,3,'rgba(240,230,210,.8)');R(18,96,8,10,'rgba(210,230,245,.4)');R(19,100,6,6,'#e8a040');
+  ell(196,112,12,4,'#2a1a14');for(let i=0;i<7;i++)circ(190+(i*5)%14,110+(i%2),1,'#c89a5a');
+  // 自己的酒杯與雙手
+  ell(125,150,16,4,'#d8c8a8');R(113,118,24,32,'rgba(220,235,250,.22)');R(114,130,22,19,'#d88a3a');R(114,130,22,1,'#f0b060');
+  box(117,124,7,7,'rgba(240,250,255,.7)');box(125,127,6,6,'rgba(240,250,255,.6)');R(113,118,1,32,'rgba(255,255,255,.5)');R(136,118,1,32,'rgba(255,255,255,.3)');light(125,138,18,'#ffb060',.25);
+  arms(dk(me().coat,.32),136,104,146);
+  R(V.x0,V.y0,W,V.y1-V.y0,'rgba(20,8,16,.16)');
+}
+function scenePark(t,dt){
+  const W=V.x1-V.x0,fx=OX.fx,e=t-OX.t0;
+  ctx.drawImage(dgrad(W,72-V.y0,['#060920','#0e1438','#1c2250','#302c60']),V.x0,V.y0);
+  for(let i=0;i<30;i++){const sx=V.x0+((i*53)%W),sy=V.y0+((i*31)%Math.max(10,40-V.y0));if(Math.sin(t*.0017+i*3)>0)R(sx,sy,1,1,'rgba(255,250,235,.7)')}
+  light(206,16,18,'#ffeccc',.3);circ(206,16,5,'#fff4dc');R(204,15,2,1,'#e8dcc0');
+  // 對岸的天際線
+  for(const b of OBLD){if(b.x+b.w<V.x0||b.x>V.x1)continue;const top=70-Math.round(b.h*.7);R(b.x,top,b.w,70-top,'#141432');for(const q of b.win)if(q.r>.6&&top+q.y<69)R(b.x+q.x,top+q.y,1,1,q.r>.9?'#e8f0ff':'#ffd79a')}
+  R(150,20,6,50,'#181838');R(152,12,2,8,'#181838');if(Math.floor(t/900)%2)R(152,11,2,1,'#ff4a3a');for(let y=24;y<68;y+=4)R(151,y,4,1,'rgba(255,215,154,.6)');
+  R(V.x0,66,W,4,'#0c0c24');for(let x=Math.floor(V.x0/7)*7;x<V.x1;x+=7)R(x,66,2,1,'#ffd27a');
+  // 河面與倒影
+  ctx.drawImage(dgrad(W,30,['#10143a','#0a0e2c','#060820']),V.x0,70);
+  for(let x=Math.floor(V.x0/5)*5;x<V.x1;x+=5){const h=hash(x*7);if(h<.45)continue;const c=h>.8?'255,215,154':'190,210,255';
+    for(let y=72;y<99;y+=2){if(hash(x+y*13)<.4)continue;R(x+Math.round(Math.sin(t*.002+y*.7+x)*1.2),y,2,1,`rgba(${c},${(.5-(y-72)*.016).toFixed(2)})`)}}
+  for(let y=72;y<99;y+=3)R(206+Math.round(Math.sin(t*.0025+y)*2),y,3,1,'rgba(255,240,210,.5)');
+  // 欄杆、步道、草地
+  R(V.x0,98,W,2,'#6a6a7c');R(V.x0,104,W,1,'#4a4a5c');for(let x=Math.floor(V.x0/12)*12;x<V.x1;x+=12)R(x,98,1,9,'#4a4a5c');
+  R(V.x0,107,W,14,'#3a3648');for(let x=Math.floor(V.x0/16)*16;x<V.x1;x+=16)R(x,113,8,1,'#332f40');
+  ctx.drawImage(dgrad(W,V.y1-121,['#16281e','#12221a','#0c1812']),V.x0,121);for(let x=Math.floor(V.x0/3)*3;x<V.x1;x+=3)if(hash(x)>.5)R(x,121+(hash(x*5)*40|0),1,2,'#22402e');
+  // 路燈
+  R(46,38,2,82,'#22222c');R(43,36,8,3,'#2c2c38');R(44,39,6,1,'#fff0c0');light(47,58,34,'#ffe0a0',.2,1.4);light(47,114,30,'#ffe0a0',.3,.3);
+  // 樹
+  for(const [tx,s] of [[V.x0+6,1],[V.x1-8,-1]]){R(tx-2,60,5,62,'#0c120e');for(let i=0;i<14;i++)circ(tx+((i*7)%30-15)*s,40+((i*11)%28),9,i%3?'#0e1a14':'#122219')}
+  // 遛狗的人／夜跑的人
+  OX.wx+=dt*.012;if(OX.wx>V.x1+30)OX.wx=V.x0-40;
+  if(fx!=='dog'){const f=Math.floor(t/160)%4;person(OX.wx,117,{walk:1,f,coat:'#6a5a7a',hair:'#2a2030'});R(OX.wx+4,110,8,1,'rgba(200,200,210,.5)');R(OX.wx+12,112,5,3,'#e8e0d0');R(OX.wx+16,110,2,2,'#e8e0d0')}
+  if(fx==='run'){const rx=V.x1+10-e*.06,f=Math.floor(t/80)%4;if(rx>V.x0-20)person(rx,118,{walk:1,f,dir:-1,coat:'#3fae7a',hair:'#1e1a22'});if(e>1200&&e<9e9)R(150,115,3,2,'#3a7ac8')}
+  // 隔壁長椅的老先生
+  R(196,122,60,3,'#6a4a30');R(196,118,60,2,'#5a3e28');bust(226,84,{coat:'#6a5a4a',hair:'#d4d0cc',down:fx!=='harm'});if(fx==='harm'){R(220,96,12,3,'#c8c8d0');R(218,97,4,4,'#e8b896');R(230,97,4,4,'#e8b896');if(Math.floor(t/400)%2)for(let i=0;i<3;i++)R(238+i*4,88-i*3-Math.floor((t/120)%4),2,2,'rgba(255,240,200,.6)')}
+  // 柴犬「麻糬」
+  if(fx==='dog'){const wag=Math.floor(t/90)%2,dx=Math.max(0,60-e*.08);
+    R(30-dx,128,60,1,'rgba(200,200,210,.4)');ell(70-dx,158,15,9,'#d88a40');ell(72-dx,162,9,5,'#f4ead8');R(58-dx,164,4,10,'#d88a40');R(76-dx,164,4,10,'#d88a40');
+    circ(84-dx,146,8,'#d88a40');poly([[78-dx,138],[81-dx,131],[84-dx,138]],'#d88a40');poly([[86-dx,138],[89-dx,131],[92-dx,138]],'#d88a40');ell(87-dx,150,5,3,'#f4ead8');R(80-dx,144,2,2,'#1e1a22');R(88-dx,144,2,2,'#1e1a22');R(89-dx,148,2,1,'#1e1a22');
+    circ(54-dx+wag,150,4,'#d88a40');circ(55-dx+wag,150,2,'#f4ead8');R(84-dx,154,4,1,'#c84a3a')}
+  // 螢火蟲般的小光點
+  for(let i=0;i<8;i++){const a=Math.sin(t*.0015+i*2);if(a>.3)R(V.x0+((i*41+Math.floor(t*.004))%W),126+((i*13)%30)+Math.round(Math.sin(t*.002+i)*3),1,1,`rgba(220,255,160,${(a*.8).toFixed(2)})`)}
+  // 自己：坐在長椅上，捧著熱飲
+  const pa=me().pants||'#2b2a3a';R(V.x0,166,W,9,'#6a4a30');R(V.x0,166,W,1,'#8a6a48');
+  ell(108,V.y1+2,18,22,pa);ell(142,V.y1+2,18,22,dk(pa,.1));R(119,138,12,18,'#f2ede2');R(119,144,12,6,'#c88a4a');R(118,137,14,2,'#ffffff');
+  for(let i=0;i<3;i++){const p=(t*.02+i*11)%22;R(123+i*2+Math.round(Math.sin(t*.004+i)*1.5),135-p,1,1,`rgba(255,255,255,${(.3*(1-p/22)).toFixed(2)})`)}
+  arms(dk(me().coat,.32),146,112,138);
+  R(V.x0,V.y0,W,V.y1-V.y0,'rgba(6,8,24,.14)');
+}
+
 /* ================= 序章三：一個人走回家的街 ================= */
 const SEGS=[{k:'station',x:-90,w:90,top:36},{k:'shut',x:0,w:50,top:28},{k:'conv',x:50,w:90,top:34},{k:'shut',x:140,w:46,top:18},{k:'ramen',x:206,w:70,top:30},{k:'bus',x:276,w:90},{k:'shut',x:366,w:54,top:22},{k:'vend',x:420,w:30,top:36},{k:'park',x:450,w:120},{k:'apt',x:570,w:110,top:8},{k:'shut',x:680,w:60,top:30},{k:'shut',x:740,w:90,top:24},{k:'shut',x:830,w:60,top:32}];
 SEGS.forEach((s,i)=>s.fc=['#3a3050','#433556','#35304a','#4a3a52'][i%4]);
@@ -958,7 +1119,7 @@ function sceneStreet(t,dt){
 }
 
 /* ================= 主迴圈：低解析畫布 → 整數倍放大 ================= */
-const SCN={room:sceneRoom,office:sceneOffice,train:sceneTrain,street:sceneStreet,title:sceneStreet};
+const SCN={room:sceneRoom,office:sceneOffice,train:sceneTrain,street:sceneStreet,title:sceneStreet,bar:sceneBar,park:scenePark};
 function frame(t){
   const dt=Math.min(50,t-(frame.lt||t));frame.lt=t;
   S.fade+=(S.fadeT-S.fade)*Math.min(1,dt*.012);
@@ -996,7 +1157,7 @@ const panel=$('#panel');let FN=[];
 function show(title,text,ch,extra=''){
   FN=[];const btn=c=>{FN.push(c.fn);return `<button type="button" class="${c.chip?'chip'+(c.on?' on':''):'btn '+(c.cls||'')}" data-i="${FN.length-1}">${esc(c.l)}${c.s?`<span class="tag">${esc(c.s)}</span>`:''}</button>`};
   const chips=ch.filter(c=>c.chip).map(btn).join(''),main=ch.filter(c=>!c.chip).map(btn).join('');
-  panel.innerHTML=`<div class="meta">${S.id?esc(ID[S.id].name)+` · 第 ${S.day} / ${WEEK} 夜 · `:''}${S.scene==='room'?`${hh()}:00 · 精力 ${Math.max(0,S.ap)}/4`:'下班路上'}</div><h2>${esc(title)}</h2>${text?`<div class="txt">${esc(text)}</div>`:''}${extra}${chips?`<div class="chips">${chips}</div>`:''}<div class="ch">${main}</div>`;
+  panel.innerHTML=`<div class="meta">${S.id?esc(ID[S.id].name)+` · 第 ${S.day} / ${WEEK} 夜 · `:''}${S.scene==='room'||S.out?`${hh()}:00 · 精力 ${Math.max(0,S.ap)}/4`:'下班路上'}</div><h2>${esc(title)}</h2>${text?`<div class="txt">${esc(text)}</div>`:''}${extra}${chips?`<div class="chips">${chips}</div>`:''}<div class="ch">${main}</div>`;
   panel.scrollTop=0;
 }
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=FN[+b.dataset.i];if(f){SND.blip();f(b)}});
@@ -1017,7 +1178,7 @@ function go(k){
   if(k==='bed')return bed();
   if(S.ap<=0)return idle();
   if(evReady())return event();
-  ({desk,kitchen,phone,window:win})[k]();
+  ({desk,kitchen,phone,window:win,out:goOut})[k]();
 }
 function desk(){
   show('書桌・筆電','筆電還開著，游標在空白處一閃一閃。今晚要拿它做什麼呢？',[
