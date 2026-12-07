@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.7 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer}
-#app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100dvh);display:grid;grid-template-columns:minmax(0,1fr) min(440px,40vw)}
+#app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100dvh);display:grid;grid-template-columns:minmax(0,1fr) min(380px,34vw)}
 #stage{position:relative;overflow:hidden;touch-action:manipulation}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hs{position:absolute;inset:0}
@@ -53,6 +53,10 @@ h2{font-size:26px}
 .btn.ghost{background:none;text-align:center;color:var(--mute)}
 .btn .tag{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .btn.pri .tag{color:#5a3a40}
+.btn .tag.ic{display:inline;margin-left:8px;color:var(--peach);letter-spacing:2px}
+.pmore{align-self:flex-start;min-width:56px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);font-size:20px;line-height:1;animation:breathe2 2.4s ease-in-out infinite}
+.txt.fade{animation:fin .6s ease}@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes breathe2{0%,100%{opacity:.45}50%{opacity:1}}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:14px}
 .chip.on{background:var(--mint);color:#13302a;border-color:transparent;font-weight:700}
@@ -128,7 +132,7 @@ label.meta{display:block}
 .ent b{font-family:var(--hand);font-size:17px}.ent span{font-size:13px;color:#7a5d66}
 .empty{padding:40px 20px;text-align:center;font-family:var(--hand);font-size:18px;color:var(--mute);border:1px dashed var(--line);border-radius:18px}
 @media (max-width:820px),(orientation:portrait) and (max-width:1024px){
-  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,54fr) minmax(0,46fr)}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,62fr) minmax(0,38fr)}
   #panel{border-left:0;border-top:1px solid var(--line);border-radius:22px 22px 0 0;margin-top:-22px;position:relative;z-index:3;padding:20px 18px calc(18px + env(safe-area-inset-bottom));gap:12px}
   body.typing #app{grid-template-rows:minmax(0,20fr) minmax(0,80fr)}
   body.typing #hs{display:none}
@@ -157,6 +161,7 @@ label.meta{display:block}
       <span class="pill">精力 <span class="ap" id="ap"></span></span>
       <span class="sp"></span>
       <button class="pill" id="snd" type="button">環境音：關閉</button>
+      <button class="pill" id="bgm" type="button" aria-pressed="true">♪ 配樂：開</button>
       <button class="pill" id="home" type="button">主畫面</button>
     </div>
   </div>
@@ -663,7 +668,20 @@ const SND={ac:null,mode:0,
 };
 const unlockOnce=()=>SND.unlock();
 ['pointerdown','touchend','keydown'].forEach(e=>document.addEventListener(e,unlockOnce,{capture:true,passive:true}));
-setInterval(()=>{if(S.scene==='bar'){const r=pick([196,220,262,294,330,392]);SND.tone(r,.03,1.6);setTimeout(()=>SND.tone(r*1.5,.02,1.2),280)}else if(S.scene==='park'&&Math.random()<.7)for(let i=0;i<3;i++)setTimeout(()=>SND.tone(4200,.006,.05),i*90)},1400);
+/* ================= 配樂（Gemini 生成，依場景淡入淡出） ================= */
+const BGM={on:localStorage.getItem('cityGlimmer.bgm')!=='0',cur:null,el:{},g:{},vol:{title:.5,room:.42,bar:.4,park:.42},
+  want(){if($('#title').classList.contains('on'))return 'title';return ({room:'room',bar:'bar',park:'park',street:'title'})[S.scene]||null},
+  get(k){if(this.el[k])return this.el[k];const a=new Audio('audio/'+k+'.mp3');a.loop=true;a.preload='auto';a.volume=0;this.el[k]=a;
+    try{if(SND.ac&&location.protocol!=='file:'){const s=SND.ac.createMediaElementSource(a),g=SND.ac.createGain();g.gain.value=0;s.connect(g);g.connect(SND.ac.destination);a.volume=1;this.g[k]=g}}catch(e){}return a},
+  fade(k,to){const a=this.get(k),g=this.g[k];if(g){const t=SND.ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(to,t,.9)}
+    else{clearInterval(a._f);a._f=setInterval(()=>{const v=a.volume+(to-a.volume)*.12;a.volume=Math.max(0,Math.min(1,Math.abs(to-v)<.01?to:v));if(a.volume===to){clearInterval(a._f);if(!to)a.pause()}},80)}
+    if(to>0){if(a.paused)a.play().catch(()=>{})}else if(g)setTimeout(()=>{if(this.cur!==k)a.pause()},4000)},
+  tick(){if(!SND.ac||SND.ac.state!=='running')return;const w=this.on?this.want():null;if(w===this.cur)return;
+    if(this.cur)this.fade(this.cur,0);this.cur=w;if(w)this.fade(w,this.vol[w])},
+  toggle(){this.on=!this.on;localStorage.setItem('cityGlimmer.bgm',this.on?'1':'0');const b=$('#bgm');b.textContent='♪ 配樂：'+(this.on?'開':'關');b.setAttribute('aria-pressed',this.on);this.tick()}};
+window.BGM=BGM;setInterval(()=>BGM.tick(),700);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&BGM.cur){BGM.el[BGM.cur].pause();BGM.cur=null}});
+setInterval(()=>{if(S.scene==='bar'&&!BGM.cur){const r=pick([196,220,262,294,330,392]);SND.tone(r,.03,1.6);setTimeout(()=>SND.tone(r*1.5,.02,1.2),280)}else if(S.scene==='park'&&Math.random()<.7)for(let i=0;i<3;i++)setTimeout(()=>SND.tone(4200,.006,.05),i*90)},1400);
 setInterval(()=>{if(SND.mode===2&&Math.random()<.5)SND.tone(pick([392,440,523,587,659])/2,.035,3.2)},6500);
 
 /* ================= 像素繪圖引擎（低解析離屏畫布 → 最近鄰整數放大） ================= */
@@ -1414,19 +1432,22 @@ new ResizeObserver(layout).observe(stage);
 
 /* ================= 面板與流程 ================= */
 const panel=$('#panel');let FN=[];
+const tagH=s=>{const m=/^(花費 1 精力|不花精力)(?:・(.*))?$/.exec(s);if(!m)return `<span class="tag">${esc(s)}</span>`;return `<span class="tag ic" title="${esc(s)}">${m[1][0]==='花'?'●':'○'}</span>`+(m[2]?`<span class="tag">${esc(m[2])}</span>`:'')};
 function show(title,text,ch,extra=''){
-  FN=[];const btn=c=>{FN.push(c.fn);return `<button type="button" class="${c.chip?'chip'+(c.on?' on':''):'btn '+(c.cls||'')}" data-i="${FN.length-1}">${esc(c.l)}${c.s?`<span class="tag">${esc(c.s)}</span>`:''}</button>`};
+  const ps=text?String(text).split(/\n{2,}/).filter(x=>x.trim()):[];
+  FN=[];const btn=c=>{FN.push(c.fn);return `<button type="button" class="${c.chip?'chip'+(c.on?' on':''):'btn '+(c.cls||'')}" data-i="${FN.length-1}">${esc(c.l)}${c.s?tagH(c.s):''}</button>`};
   const chips=ch.filter(c=>c.chip).map(btn).join(''),main=ch.filter(c=>!c.chip).map(btn).join('');
-  panel.innerHTML=`<div class="meta">${S.id?esc(ID[S.id].name)+` · 第 ${S.day} / ${WEEK} 夜 · `:''}${S.scene==='room'||S.out?`${hh()}:00 · 精力 ${Math.max(0,S.ap)}/4`:'下班路上'}</div><h2>${esc(title)}</h2>${text?`<div class="txt">${esc(text)}</div>`:''}${extra}${chips?`<div class="chips">${chips}</div>`:''}<div class="ch">${main}</div>`;
+  panel.innerHTML=`<div class="meta">${S.id?esc(ID[S.id].name)+` · 第 ${S.day} / ${WEEK} 夜 · `:''}${S.scene==='room'||S.out?`${hh()}:00 · 精力 ${Math.max(0,S.ap)}/4`:'下班路上'}</div><h2>${esc(title)}</h2>${ps.length?`<div class="txt">${esc(ps[0])}</div>`:''}${ps.length>1?'<button type="button" class="pmore" id="pmore" aria-label="繼續看">⋯</button>':''}${extra}${chips?`<div class="chips">${chips}</div>`:''}<div class="ch">${main}</div>`;
   panel.scrollTop=0;
+  if(ps.length>1){let k=1;const mo=$('#pmore');mo.onclick=()=>{SND.blip();const d=document.createElement('div');d.className='txt fade';d.textContent=ps[k++];mo.before(d);if(k>=ps.length)mo.remove()}}
 }
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=FN[+b.dataset.i];if(f){SND.blip();f(b)}});
 function hud(){$('#clock').textContent=hh()+':00';$('#ap').innerHTML=[0,1,2,3].map(i=>`<i class="${i<S.ap?'':'off'}"></i>`).join('');placeHS()}
 const evReady=()=>!S.evDone&&S.log.length>=2&&(BID()!=='couple'||S.phoneDone);
 function idle(){
   if(evReady())return event();
-  if(S.ap<=0)return show('精力用完了','時鐘指向午夜，身體比你先一步說了晚安。是時候把今天收起來了。',[{l:'躺上床，結束今晚',cls:'pri',fn:()=>sleep()}]);
-  S.dark=null;show(hh()+':00 的房間',`還有 ${S.ap} 點精力。點一下發著微光的物件，順序由你決定。`+(S.dailyDone?'':`\n\n今晚好像有點不一樣：${DAILY[S.day-1].l}。`),[
+  if(S.ap<=0)return show('精力用完了','午夜了。',[{l:'躺上床，結束今晚',cls:'pri',fn:()=>sleep()}]);
+  S.dark=null;show(hh()+':00',S.dailyDone?'':`✦ ${DAILY[S.day-1].l}`,[
     ...HS.filter(h=>!(h.k==='daily'&&S.dailyDone)).map(h=>({l:h.l,chip:true,fn:()=>go(h.k)}))]);
 }
 function result(title,text){
@@ -1740,6 +1761,8 @@ const WALL=(()=>{
   load();
   return{load,compose,me,keep,call,fetchAll,score,who:whoOf,ago,CH,MOOD,post,cheer};
 })();
+$('#bgm').addEventListener('click',()=>BGM.toggle());
+$('#bgm').textContent='♪ 配樂：'+(BGM.on?'開':'關');
 $('#snd').addEventListener('click',()=>{SND.set((SND.mode+1)%3);if(S.id&&panel.querySelector('.chip.on'))win()});
 $('#home').addEventListener('click',()=>{if(!S.id||S.ended||S.scene!=='room')return toTitle();
   show('要回到主畫面嗎？','今晚還沒結束，現在離開的話，這一晚不會寫成明信片。',[{l:'回到主畫面',cls:'pri',fn:()=>toTitle()},{l:'留在房間',cls:'ghost',fn:()=>idle()}])});
