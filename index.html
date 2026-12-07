@@ -75,6 +75,26 @@ label.meta{display:block}
 .idc b{font-family:var(--hand);font-size:21px}.idc em{font-style:normal;color:var(--peach);font-size:14px}.idc span:last-child{font-size:14px;color:var(--mute);line-height:1.55}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:22px}
 .row .btn{text-align:center}
+/* 心情牆 */
+#wall{margin-top:34px;border-top:1px solid var(--line);padding-top:22px}
+#wall .wh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px}
+#wall h2{font-family:var(--hand);font-size:24px;margin:0}#wall h2 small{font-size:14px;color:var(--mute);font-weight:400;margin-left:8px}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+.mc{border:1px solid var(--line);border-radius:16px;padding:14px 14px 10px;background:rgba(40,30,54,.72);display:flex;flex-direction:column;gap:8px}
+.mc.mine{border-color:var(--mint)}
+.mc .mt{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mc .mo{padding:2px 9px;border-radius:999px;background:var(--c);color:#241820;font-weight:700}
+.mc p{margin:0;font-family:var(--hand);font-size:17px;line-height:1.65;color:#f2e8ee;word-break:break-word}
+.ch2{display:flex;flex-wrap:wrap;gap:6px}
+.ch2 button{min-height:34px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;color:var(--ink)}
+.ch2 button.on{background:rgba(255,180,150,.22);border-color:var(--peach)}
+.mre{font-size:14px;color:#d9cfe0;border-left:2px solid rgba(160,230,210,.5);padding-left:8px;font-family:var(--hand)}
+.mrf{display:flex;gap:6px}.mrf input{flex:1;min-width:0;min-height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:4px 10px;font:15px var(--hand)}
+.mrf button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:13px}
+.mc .rp{align-self:flex-end;background:none;border:0;color:var(--mute);font-size:12px;padding:2px;min-height:auto;text-decoration:underline;opacity:.7}
+.mcomp{border:1px solid var(--peach);border-radius:16px;padding:16px;background:rgba(50,34,48,.9);margin-top:14px}
+.mcomp textarea{min-height:90px}.mcomp .row{margin-top:12px}
+.wmsg{color:var(--mute);font-size:14px;margin-top:12px}
 /* postcard */
 .pc{position:relative;max-width:900px;margin:0 auto;background:#f6eee3;color:#3a2a31;border-radius:8px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 0 0 10px #fbf6ef;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:26px;padding:28px;background-image:repeating-linear-gradient(transparent 0 31px,rgba(150,110,100,.12) 31px 32px)}
 .ph{position:relative;align-self:start}
@@ -144,9 +164,16 @@ label.meta{display:block}
     <p class="lead">晚上八點，你終於回到自己的房間。今晚有 4 點精力，想先做什麼、要不要早點睡，都由你決定。沒有標準答案，每一個選擇都會被溫柔接住。<br>陪一個人走過週一到週五：今晚的選擇，明天會被記得。</p>
     <div class="ids" id="ids"></div>
     <div class="row">
-      <button class="btn" id="openAlbum" type="button">記憶相簿</button>
-      <span class="meta">建議開啟聲音。你寫下的文字與明信片只會存在這台裝置上。</span>
+      <button class="btn" id="openAlbum" type="button">記憶相簿</button><button class="btn" id="toWall" type="button">♡ 看看大家今晚的心情</button>
+      <span class="meta">建議開啟聲音。你寫下的文字與明信片只會存在這台裝置上；只有你主動按「分享」的心情，才會匿名出現在心情牆。</span>
     </div>
+    <section id="wall" aria-label="今晚的心情牆">
+      <div class="wh"><h2>今晚的心情牆<small id="wcnt"></small></h2><button class="btn pri" id="wshare" type="button">分享我的心情</button></div>
+      <div id="wcomp"></div>
+      <div class="mg" id="wlist"></div>
+      <p class="wmsg" id="wmsg">正在打開心情牆…</p>
+      <div class="row" id="wmore" style="display:none"><button class="btn ghost" type="button">看更多心情</button></div>
+    </section>
   </div>
 </div>
 <div class="ov" id="card" role="dialog" aria-label="晚安明信片"></div>
@@ -1453,12 +1480,12 @@ const cardOv=$('#card'),albOv=$('#album');
 function openCard(e,fresh,saved){
   const B=BADGES[e.badge]||BADGES.care;
   cardOv.innerHTML=`<div class="wrap">${cardHTML(e)}<p class="award">${fresh&&S.fin?'<b>《'+esc(ID[S.id].name)+'》的一週・完結</b><br>':''}${fresh?`獲得心靈徽章《${esc(B.n)}》`+(saved?'，已收進記憶相簿。':'。（這台裝置的儲存空間不足，這張暫時無法存進相簿）'):`《${esc(B.n)}》`}</p>
-   <div class="cta">${fresh?`<button class="btn pri" data-c="again" type="button">${S.next&&S.next.done?'這一週完結了・從週一重新開始':`迎接下一夜（${DAYS[(S.next?S.next.day:1)-1]}）`}</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>`:'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
+   <div class="cta">${fresh?`<button class="btn pri" data-c="again" type="button">${S.next&&S.next.done?'這一週完結了・從週一重新開始':`迎接下一夜（${DAYS[(S.next?S.next.day:1)-1]}）`}</button><button class="btn" data-c="share" type="button">把今晚的心情分享到心情牆</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>`:'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
   cardOv.classList.add('on');cardOv.scrollTop=0;cardOv.querySelector('.btn')?.focus({preventScroll:true});
   if(fresh)SND.tone(523,.04,1.6),setTimeout(()=>SND.tone(784,.035,2),220);
 }
 cardOv.addEventListener('click',ev=>{const c=ev.target.closest('[data-c]')?.dataset.c;if(!c)return;SND.blip();cardOv.classList.remove('on');
-  if(c==='again')prologue(S.id);else if(c==='album')openAlbum();else if(c==='title')toTitle();else if(c==='back')openAlbum()});
+  if(c==='again')prologue(S.id);else if(c==='album')openAlbum();else if(c==='title')toTitle();else if(c==='back')openAlbum();else if(c==='share'){const w=S.id;toTitle();WALL.compose(w)}});
 function openAlbum(){
   const a=load(),got=new Set(a.map(x=>x.badge));
   albOv.innerHTML=`<div class="wrap"><div class="ahead"><h2>記憶相簿</h2><button class="btn" data-a="close" type="button">關閉</button></div>
@@ -1470,10 +1497,57 @@ function openAlbum(){
 }
 albOv.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;SND.blip();const v=b.dataset.a;albOv.classList.remove('on');if(v!=='close'){const e=load()[+v];if(e)openCard(e,false)}});
 function toTitle(){idCards();S.id=null;S.day=0;S.ended=false;S.scene='title';S.fadeT=0;initStreet(true);document.body.classList.remove('pro');S.ap=4;hud();buildHS();cardOv.classList.remove('on');albOv.classList.remove('on');$('#title').classList.add('on');panel.innerHTML='';
-  $('#openAlbum').textContent=`記憶相簿（${load().length}）`}
+  $('#openAlbum').textContent=`記憶相簿（${load().length}）`;WALL.load()}
 function idCards(){$('#ids').innerHTML=Object.entries(ID).map(([k,I])=>{const p=progOf(k),st=p.done?'一週完結・再玩一次從週一開始':p.day>1?`接續：第 ${p.day} 夜・${DAYS[p.day-1]}《${STORY[k][p.day-1].t}》`:`第 1 夜・週一《${STORY[k][0].t}》`;return `<button class="idc" type="button" data-id="${k}"><span class="ic" style="--c:${I.c}">${I.g}</span><b>${I.name}</b><em>${I.sub}</em><span>${I.line}</span><span class="pg">${esc(st)}</span></button>`}).join('')}
 $('#ids').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;SND.blip();$('#title').classList.remove('on');prologue(b.dataset.id)});
 $('#openAlbum').addEventListener('click',()=>openAlbum());
+$('#toWall').addEventListener('click',()=>{SND.blip();$('#wall').scrollIntoView({behavior:'smooth',block:'start'})});
+/* ================= 心情牆：匿名分享、互相打氣 ================= */
+const WALL=(()=>{
+  const API='https://city-glimmer-wall.edo-machi-server.workers.dev',LK='cityGlimmer.wall.v1';
+  const MOOD={tired:['好累','#c9a6ff'],lonely:['有點孤單','#9fc3ff'],down:['低落','#a7b3c9'],calm:['平靜','#9fe3cf'],warm:['暖暖的','#ffc49f'],hope:['有點期待','#ffe08a']};
+  const CH={hug:'♡ 抱抱',brave:'你很努力了',rest:'好好休息',same:'我也是'};
+  let data=[],shown=12,busy=false,mood='tired',who='',timer=null;
+  const me=()=>{try{return JSON.parse(localStorage.getItem(LK))||{c:{},m:[]}}catch(e){return{c:{},m:[]}}};
+  const keep=o=>{try{localStorage.setItem(LK,JSON.stringify(o))}catch(e){}};
+  const ago=t=>{const m=Math.max(0,(Date.now()-t)/6e4|0);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?(m/60|0)+' 小時前':(m/1440|0)+' 天前'};
+  const msg=t=>{$('#wmsg').textContent=t;$('#wmsg').hidden=!t};
+  async function call(p,b){const r=await fetch(API+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});const j=await r.json().catch(()=>({ok:0}));if(!j.ok)throw new Error(j.err||'網路好像不太順，等一下再試試');return j}
+  function render(){
+    const M=me(),L=$('#wlist');$('#wcnt').textContent=data.length?`・已有 ${data.length>=40?'許多':data.length} 位夜歸人留下心情`:'';
+    L.innerHTML=data.slice(0,shown).map(m=>{const[mn,mc]=MOOD[m.mood]||MOOD.calm,I=ID[m.who];
+      return `<article class="mc ${M.m.includes(m.id)?'mine':''}" data-m="${m.id}"><div class="mt"><span class="mo" style="--c:${mc}">${mn}</span><span>${I?esc(I.name):'一位夜歸人'}・${ago(m.t)}${M.m.includes(m.id)?'・你的分享':''}</span></div>
+      <p>${esc(m.text)}</p>
+      <div class="ch2">${Object.entries(CH).map(([k,l])=>`<button type="button" data-ch="${k}" class="${M.c[m.id+k]?'on':''}" aria-pressed="${!!M.c[m.id+k]}">${l}${m[k]?' '+m[k]:''}</button>`).join('')}</div>
+      ${(m.re||[]).map(r=>`<div class="mre">${esc(r.text)}</div>`).join('')}
+      <form class="mrf"><input maxlength="40" placeholder="回一句打氣的話（40 字內）" aria-label="回一句打氣的話"><button type="submit">送出</button></form>
+      <button class="rp" type="button" data-rp="1">這則讓人不舒服</button></article>`}).join('');
+    $('#wmore').style.display=data.length>shown?'':'none';
+    if(!data.length)msg('心情牆還是空的。今晚過得怎麼樣？當第一個留下心情的人吧。');else msg('');
+  }
+  async function load(){if(busy)return;busy=true;try{const j=await call('/moods');data=j.moods;render()}catch(e){if(!data.length)msg('心情牆需要網路連線才能打開。'+(location.hostname.endsWith('github.io')?'':'也可以到線上版 cashwang77-dev.github.io/city-glimmer 和大家分享。'))}busy=false}
+  function compose(w){who=w||who;const C=$('#wcomp');
+    C.innerHTML=`<div class="mcomp"><p class="meta" style="margin:0 0 10px">今晚的心情是…</p><div class="chips">${Object.entries(MOOD).map(([k,[l]])=>`<button type="button" class="chip ${k===mood?'on':''}" data-md="${k}">${l}</button>`).join('')}</div>
+     <textarea id="wtext" maxlength="80" placeholder="寫一句今晚想說的話（80 字內，匿名分享，請不要留下聯絡方式）" aria-label="今晚想說的話" style="margin-top:12px"></textarea>
+     <div class="row"><button class="btn pri" type="button" data-w="send">匿名分享</button><button class="btn ghost" type="button" data-w="cancel">先不要</button><span class="meta" id="wcm"></span></div></div>`;
+    $('#title').classList.add('on');setTimeout(()=>{$('#wall').scrollIntoView({behavior:'smooth',block:'start'});$('#wtext').focus({preventScroll:true})},60)}
+  $('#wshare').addEventListener('click',()=>{SND.blip();$('#wcomp').innerHTML?$('#wcomp').innerHTML='':compose()});
+  $('#wcomp').addEventListener('click',async e=>{const md=e.target.closest('[data-md]');if(md){mood=md.dataset.md;$('#wcomp').querySelectorAll('[data-md]').forEach(b=>b.classList.toggle('on',b===md));return}
+    const w=e.target.closest('[data-w]')?.dataset.w;if(!w)return;if(w==='cancel'){$('#wcomp').innerHTML='';return}
+    const t=$('#wtext').value.trim(),b=e.target.closest('button');if(t.length<2)return $('#wcm').textContent='再多寫幾個字吧。';
+    b.disabled=true;$('#wcm').textContent='送出中…';
+    try{const j=await call('/moods',{text:t,mood,who});data=j.moods;const M=me();if(data[0])M.m.push(data[0].id);keep(M);shown=12;$('#wcomp').innerHTML='';render();SND.tone(660,.04,1.2);setTimeout(()=>SND.tone(880,.03,1.4),180)}
+    catch(er){b.disabled=false;$('#wcm').textContent=er.message}});
+  $('#wlist').addEventListener('click',async e=>{const card=e.target.closest('[data-m]');if(!card)return;const id=+card.dataset.m,m=data.find(x=>x.id===id);
+    const ch=e.target.closest('[data-ch]');if(ch){const k=ch.dataset.ch,M=me();if(M.c[id+k])return;M.c[id+k]=1;keep(M);m[k]=(m[k]||0)+1;render();SND.tone(784,.03,.8);call('/cheer',{id,kind:k}).catch(()=>{});return}
+    if(e.target.closest('[data-rp]')){call('/report',{id}).catch(()=>{});data=data.filter(x=>x.id!==id);render();msg('謝謝你告訴我們，這則已經先幫你藏起來了。');}});
+  $('#wlist').addEventListener('submit',async e=>{e.preventDefault();const card=e.target.closest('[data-m]'),inp=e.target.querySelector('input'),t=inp.value.trim();if(t.length<2)return;
+    inp.disabled=true;try{const j=await call('/reply',{id:+card.dataset.m,text:t});data=j.moods;render();SND.tone(700,.03,1)}catch(er){inp.disabled=false;inp.value='';inp.placeholder=er.message}});
+  $('#wmore button').addEventListener('click',()=>{shown+=12;render()});
+  timer=setInterval(()=>{if($('#title').classList.contains('on')&&!document.hidden&&!$('#wcomp').innerHTML&&!document.activeElement?.closest?.('.mrf'))load()},45e3);
+  load();
+  return{load,compose};
+})();
 $('#snd').addEventListener('click',()=>{SND.set((SND.mode+1)%3);if(S.id&&panel.querySelector('.chip.on'))win()});
 $('#home').addEventListener('click',()=>{if(!S.id||S.ended||S.scene!=='room')return toTitle();
   show('要回到主畫面嗎？','今晚還沒結束，現在離開的話，這一晚不會寫成明信片。',[{l:'回到主畫面',cls:'pri',fn:()=>toTitle()},{l:'留在房間',cls:'ghost',fn:()=>idle()}])});
