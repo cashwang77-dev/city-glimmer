@@ -513,7 +513,7 @@ function weekTone(ph){const c={};if(!ph.some(Boolean))return 'blank';ph.forEach(
 /* ================= 狀態 ================= */
 const S={id:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20,scene:'title',fade:0,fadeT:0,ptime:'18:42'};
 const hh=()=>20+(4-S.ap);
-function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,scene:'room',fadeT:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
+function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},scene:'room',fadeT:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
   const C=D(),pv=progOf(id).ph[S.day-2],re=S.day>1&&C.re&&C.re[pv]?C.re[pv]+'\n\n':'';if(S.day>1&&!C.ev)S.evDone=true;
   show(`第${S.day}夜・${DAYS[S.day-1]}《${C.t}》`,(S.day>1?re+C.intro:ID[id].intro)+'\n\n房間裡有幾樣東西正微微發著光。想先做什麼都可以，床鋪也隨時可以讓今晚提早結束。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);}
 function spend(kind,tag,w,frag){S.ap--;S.log.push({kind,tag,w:w||1,frag});hud();}
@@ -620,13 +620,15 @@ const BLD=[],STARS=[],RAIN=[],DUST=[];
   for(let i=0;i<40;i++)RAIN.push({x:100+rng()*72,y:15+rng()*57,v:.06+rng()*.04});
   for(let i=0;i<40;i++)DUST.push({x:rng()*250,y:65+rng()*105,v:.001+rng()*.0025,p:rng()*6})})();
 function bedBox(){const v=VIS[S.id||'renter'];return v.bed===1?{x:770,w:210}:{x:690,w:290}}
-const HS=[{k:'desk',l:'書桌・筆電',p:()=>[136,470]},{k:'kitchen',l:'廚房・餐桌',p:()=>[235,292]},{k:'phone',l:'沙發・手機',p:()=>[480,560]},{k:'window',l:'窗邊・收音機',p:()=>[520,178]},{k:'out',l:'玄關・出門走走',p:()=>[356,86]},{k:'bed',l:'床鋪',p:()=>{const b=bedBox();return[b.x+b.w/2,470]}}];
+const HS=[{k:'desk',l:'書桌・筆電',p:()=>[136,470]},{k:'kitchen',l:'廚房・餐桌',p:()=>[235,292]},{k:'phone',l:'沙發・手機',p:()=>[480,560]},{k:'window',l:'窗邊・收音機',p:()=>[520,178]},{k:'out',l:'玄關・出門走走',p:()=>[356,86]},{k:'daily',get l(){return DAILY[(S.day||1)-1].l},p:()=>[500,690]},{k:'bed',l:'床鋪',p:()=>{const b=bedBox();return[b.x+b.w/2,470]}}];
 
 function drawWin(t,nq){
   const x=100,y=15,w=60,h=57,rain=SND.mode===1;
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   ctx.drawImage(dgrad(w,h,ramp(mixH('#2b2e68','#0a0c25',nq),mixH('#80507f','#2c2147',nq),5)),x,y);
   for(const s of STARS){const a=(.25+.7*nq)*(.5+.5*Math.sin(t*.0015+s.p));if(a>.3)R(s.x,s.y,1,1,`rgba(255,250,235,${a.toFixed(2)})`)}
+  if(S.day===4&&S.scene==='room'){const i=Math.floor(t/2600),ph=(t%2600)/2600,cx=106+hash(i)*48,cy=22+hash(i+7)*14,col=['#ff8ab0','#ffd27a','#9fe3ff','#c8a0ff'][i%4];
+    if(ph<.18)R(cx,cy+30-ph*160,1,2,'#ffe8c0');else{const r=(ph-.18)*22,a=(1-ph).toFixed(2);ctx.globalAlpha=+a;for(let k=0;k<12;k++){const an=k/12*6.283;R(Math.round(cx+Math.cos(an)*r),Math.round(cy+Math.sin(an)*r+(ph-.18)*4),2,2,col)}ctx.globalAlpha=1;light(cx,cy,16,col,.4*(1-ph))}}
   if(!rain){light(149,24,12,'#ffe6c0',.3);circ(149,24,4,'#fff2d8');R(147,23,1,1,'#ead8b8');R(150,26,2,1,'#ead8b8')}
   for(const b of BLD){const top=y+h-b.h,c=b.far?mixH('#3d3564','#1b1838',nq):mixH('#241e40','#100d23',nq);R(b.x,top,b.w,b.h,c);R(b.x,top,b.w,1,lt(c,.08));
     for(const q of b.win)if(q.r>.2+nq*.55)R(b.x+q.x,top+q.y,1,1,b.far?'#b88a78':(q.r>.85?'#ffe0a8':'#ffc888'))}
@@ -707,7 +709,8 @@ function sceneRoom(t,dt){
   light(49,114,80,'#ffaa6e',warm);light(34,120,26,'#aac8ff',.2);light(130,46,50,'#c8aaff',.07+(SND.mode===1?.04:0));
   for(const p of DUST){p.y-=p.v*dt;p.x+=Math.sin(t*.0006+p.p)*.04;if(p.y<62){p.y=172;p.x=Math.random()*250}
     const near=Math.max(0,1-Math.hypot(p.x-49,p.y-114)/105),a=(.12+.65*near)*(.5+.5*Math.sin(t*.002+p.p));if(a>.12)R(p.x,p.y,1,1,`rgba(255,214,168,${a.toFixed(2)})`)}
-  if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&S.ap<=0)continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
+  ctx.save();ctx.translate(0,7);drawDaily(t);ctx.restore();darkRoom(t);
+  if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&S.ap<=0)continue;if(h.k==='daily'&&S.dailyDone)continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
 }
 
 /* ================= 共用：畫面字幕、同事對話泡泡、多邊形、半身像 ================= */
@@ -873,6 +876,143 @@ function sceneTrain(t,dt){
   R(V.x0,V.y0,W,V.y1-V.y0,'rgba(14,16,36,.2)');
 }
 
+/* ================= 每晚都不一樣：今晚限定的小事、每天不同的冰箱／書桌／窗外／手機 ================= */
+const DAILY=[
+ {l:'門口的包裹',t:'忘記的包裹',x:'門口放著一個包裹，是管理員幫你收的。寄件日期是兩週前——你完全忘了自己半夜下單買了什麼。',a:[
+   ['拆開來看看','care','是一雙毛茸茸的襪子。你馬上穿上。兩週前那個睡不著的自己，原來偷偷替現在的你準備了禮物。'],
+   ['拍照傳給朋友：「我到底買了什麼」','honest','朋友回了一串哈哈哈：「我上次也買了一台用不到的鬆餅機。」你們笑成一團。'],
+   ['先放著，明天再拆','blank','包裹靠在牆邊，像一個明天的小驚喜。今天的份，已經夠了。']]},
+ {l:'溜進來的貓',t:'樓上的胖胖',x:'一隻橘貓不知道從哪裡溜進屋裡，大搖大擺地坐在地板中間盯著你看。項圈上寫著：「胖胖・樓上」。',a:[
+   ['倒一小碟水給牠','care','胖胖喝了兩口，蹭蹭你的腳踝，然後躺下來露出肚子。被一隻貓信任的感覺，好溫暖。'],
+   ['跟牠說說今天發生的事','honest','你說了很多，胖胖只是慢慢眨眼睛。說完你才發現，有些話只是想說出來而已。'],
+   ['抱牠上樓，按樓上的門鈴','city','樓上鄰居一直道謝，還塞給你一袋自己烤的餅乾。住了這麼久，你第一次知道他的名字。']]},
+ {l:'一閃一閃的燈',t:'突然停電',dark:1,x:'燈閃了兩下，「啪」的一聲，整個房間黑掉了。窗外的大樓也暗了一大片——整區停電。手機只剩 12% 的電。',a:[
+   ['在抽屜裡找出蠟燭點上','care','燭光一跳一跳，影子在牆上輕輕晃。原來這個房間，在黑暗裡也很美。'],
+   ['走到窗邊，看全黑的城市','city','整條街都暗了，鄰居們紛紛開窗，有人喊：「你家也停電嗎？」大家隔著窗戶聊了起來。'],
+   ['躺在地板上，等電來','blank','黑暗裡，冰箱停了、冷氣停了，世界突然好安靜。十分鐘後燈亮了，你竟然有點捨不得。']]},
+ {l:'樓上的琴聲',t:'第十次的〈給愛麗絲〉',x:'樓上傳來鋼琴聲，是〈給愛麗絲〉。彈到同一個地方就卡住，重來，又卡住。已經是第十次了。',a:[
+   ['在心裡替他打拍子','blank','第十一次，他終於彈過去了。你在樓下偷偷握拳：「好耶！」'],
+   ['寫張紙條，貼在樓上門口','city','你寫：「彈得越來越好了，加油！」隔天門上多了一張回條，是小朋友歪歪的字：「謝謝！我會繼續練！」'],
+   ['想起小時候的自己','honest','你想起小時候被逼著練琴、一邊哭一邊彈的自己。原來那些辛苦，後來都變成了會心一笑。']]},
+ {l:'掉下來的舊鞋盒',t:'舊鞋盒',x:'你想從衣櫃頂拿條毯子，一個舊鞋盒跟著掉下來。裡面是學生時代的紙條、車票，和一張大家笑得很蠢的合照。',a:[
+   ['一張一張讀完','honest','有一張紙條寫著：「不管以後怎樣，我們都要當很酷的大人。」你看看現在的自己——其實也還算酷吧。'],
+   ['寫一張新紙條放進去，給十年後的自己','write','你寫：「這週辛苦了。希望十年後的你，還記得要對自己好一點。」然後把蓋子蓋好。'],
+   ['把合照傳到老同學群組','city','群組安靜了三年，十分鐘內冒出二十則訊息：「天啊這誰」「好想你們」「出來吃飯啦」。']]}];
+const DAILYF={care:'你溫柔地照顧了自己。',honest:'你對自己誠實了一點。',city:'你和這座城市裡的某個人，有了一點連結。',blank:'你允許自己什麼都不做。',write:'你把想說的話，留給了未來的自己。'};
+function dailyEv(){const o=DAILY[S.day-1];if(o.dark)S.dark=1;
+  show(o.t,o.x,[...o.a.map(([l,tag,r],i)=>({l,s:'花費 1 精力',fn:()=>{S.dailyDone=true;if(o.dark)S.dark=i===0?2:1;spend('daily',tag,1,`${o.t}的那個晚上，`+DAILYF[tag]);placeHS();result(o.t,r)}})),
+    {l:'先不管，回到房間',cls:'ghost',fn:()=>{S.dark=null;idle()}}],`<div class="meta">今晚限定的小事・只會發生在${DAYS[S.day-1]}</div>`);}
+function drawDaily(t){
+  if(!S.id||S.ended)return;const d=S.day;
+  if(S.dailyDone&&d!==3)return;
+  if(d===1){box(116,156,18,11,'#c89a64');R(116,160,18,2,'#dcc494');R(124,156,2,11,'#e8d8b0');R(119,163,6,2,'#f4f4f4');R(116,166,18,1,'rgba(0,0,0,.3)')}
+  else if(d===2){const w=Math.round(Math.sin(t*.004)*2),bl=Math.floor(t/2600)%6===0;ell(125,164,8,5,'#e89848');R(121,160,1,6,'#c8783a');R(125,160,1,6,'#c8783a');circ(133,157,4,'#e89848');
+    poly([[130,154],[131,150],[133,154]],'#e89848');poly([[134,154],[136,150],[137,154]],'#e89848');R(131,156,1,bl?0:2,'#2a2a20');R(134,156,1,bl?0:2,'#2a2a20');R(132,158,2,1,'#f0c8b0');
+    R(116,157+w,2,8-w,'#e89848');R(129,159,8,1,'#d84a4a');R(132,160,2,2,'#f0d040');ell(125,169,9,1,'rgba(0,0,0,.25)')}
+  else if(d===4){for(let i=0;i<3;i++){const p=(t*.008+i*9)%27,x=119+i*6+Math.round(Math.sin(t*.002+i)*2),y=166-p,a=(1-p/27).toFixed(2);R(x,y,2,2,`rgba(255,236,200,${a})`);R(x+2,y-4,1,5,`rgba(255,236,200,${a})`);if(i!==1)R(x+2,y-4,2,1,`rgba(255,236,200,${a})`)}}
+  else if(d===5){box(114,157,22,10,'#e6ddcc');poly([[112,155],[134,152],[135,155],[113,158]],'#cfc5b2');R(117,158,6,3,'#ffffff');R(124,157,5,4,'#f2d878');R(130,159,4,2,'#9ac0e0')}
+}
+function darkRoom(t){
+  if(S.day===3&&!S.dailyDone&&!S.dark&&S.id&&!S.ended&&(t%3300<90||(t%3300>200&&t%3300<260)))R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,'rgba(4,4,12,.55)');
+  if(!S.dark)return;R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,'rgba(3,3,10,.8)');
+  if(S.dark===2){const f=.42+.06*Math.sin(t*.02)+.04*Math.sin(t*.053);light(125,155,70,'#ffb060',f,1);R(123,156,4,9,'#f4ecdc');R(124,154,2,2,'#fff4b0');R(124,152+Math.round(Math.sin(t*.03)),2,2,'#ffb040');box(120,165,10,2,'#8a6a4a')}
+}
+const KITCH=[null,
+ {x:'冰箱裡只剩兩顆蛋、半包青菜，和一包不知道什麼時候買的冷凍水餃。',f:[
+   ['煮一碗水餃','care','水滾了，水餃一顆一顆浮上來，像一群終於下班的小船。你數了數，十二顆，剛剛好。'],
+   ['用剩下的菜炒個蛋','care','鍋子「嗞」的一聲，房間突然有了家的味道。原來把冰箱清空，也是一種重新開始。'],
+   ['倒一杯冰牛奶，靠在流理台喝','blank','牛奶好冰，你站著一口一口喝完。今天不需要像樣的一餐，這樣就好。']]},
+ {x:'今天是小週末。你在超市打烊前搶到半價便當，還順手買了一盒草莓。',f:[
+   ['微波半價便當','blank','微波爐轉了兩分鐘，「叮」。打折貼紙還黏在蓋子上，你覺得自己像撿到了寶。'],
+   ['把草莓洗好，一顆一顆擺盤','care','只是草莓，你還是把它們排成一個圈。替自己擺盤，是把自己當成客人在招待。'],
+   ['泡一杯熱可可','care','可可粉多加了一匙。熱熱甜甜的一口下去，肩膀不自覺地放鬆了。']]},
+ {x:'櫃子深處翻到一包泡麵，還有朋友上次來留下的一盒火鍋料。',f:[
+   ['加顆蛋煮泡麵','care','半夜的泡麵永遠比白天好吃。蛋煮到半熟，筷子一戳，蛋黃慢慢流出來。'],
+   ['一個人煮個小火鍋','care','小鍋子咕嘟咕嘟冒泡，霧氣模糊了視線。一個人吃火鍋，也可以吃得很熱鬧。'],
+   ['烤一片吐司就好','blank','吐司邊烤得有點焦，抹上奶油。很普通的一片，咬下去卻有一點想哭。']]},
+ {x:'週五晚上，冰箱上貼滿了外送傳單。你看了一眼時鐘，又看了一眼這一週的自己。',f:[
+   ['點一份炸雞，犒賞撐完一週的自己','care','外送員按門鈴時說了聲「週末愉快」。炸雞好燙，你吃得滿手是油，很快樂。'],
+   ['烤一盤冷凍餅乾，慢慢等','care','整間屋子都是奶油香。等烤箱的十五分鐘，你什麼都沒想，只是等。'],
+   ['開一瓶留了很久的酒','blank','軟木塞「啵」的一聲。你敬這一週的自己：辛苦了，真的。']]}];
+const WORK_D=[null,'你把明天會議的資料先整理好。按下儲存時，你對自己說：今天到這裡就好。','你回了三封信，刪掉兩封不需要回的。收件匣終於看得到底了。','你把一個卡了很久的問題拆成三個小步驟，先完成了第一步。慢慢來，也是在前進。','你把下週一要做的事列成清單，然後闔上筆電。清單會等你，週末不會。'];
+const DESK_X=[
+ ['整理手機相簿裡的截圖','blank','你刪掉了三百張截圖：過期的優惠券、看不懂的梗圖、某次吵架的對話。相簿變輕了，心好像也是。'],
+ ['看一集追到一半的劇','blank','主角在最後一幕哭了，你也跟著鼻酸。有時候，借別人的故事哭一下，比較不痛。'],
+ ['上網買一盆小植物','care','你挑了一盆好養的綠蘿，備註寫：「請幫我挑一盆很有精神的。」它週末就會到。'],
+ ['玩一局很久沒玩的小遊戲','blank','你卡在第七關，但笑了好幾次。有些事做不好也沒關係，好玩就夠了。'],
+ ['查週末可以去哪裡走走','care','你存了三個地方：山上的咖啡店、河邊步道、一家開到很晚的書店。光是存著，週末就有了形狀。']];
+const WINX=['','對面陽台有一點紅色的火光。','樓下的巷子裡，有人在講電話。','遠處的天空，偶爾亮一下。','樓下比平常熱鬧一點。'];
+const GAZE=[null,'對面大樓有個人在陽台抽菸。你們隔著馬路看見彼此，他舉起手揮了一下，你也揮了回去。','樓下巷子有人在路燈下講電話，講了好久，一邊講一邊來回踱步。不知道是好消息還是壞消息，你在心裡替他加油。','遠處河邊升起了煙火——不知道是誰在慶祝什麼。一朵、兩朵、三朵。你沒有拍照，只是看。','週五的城市比平常吵：機車聲、笑聲、遠處的 KTV。你把窗戶開一條縫，讓熱鬧飄進來一點點。'];
+const PH2=[
+ [['開啟勿擾模式，把手機扣在抱枕下','boundary','勿擾模式','螢幕扣下的那一刻，整個房間好像大了一點。今晚剩下的時間，是你自己的。'],['看幾支小動物影片','blank','小動物影片','一隻柴犬在雪地裡打滾，你笑出聲。有時候療癒就是這麼簡單。']],
+ [['把明天的鬧鐘晚設十分鐘','boundary','晚十分鐘','十分鐘不多，但那是你替自己爭取來的。明天早上，你會多睡一個夢的長度。'],['看一支做菜的縮時影片','blank','做菜影片','一顆洋蔥被切成整齊的細丁，鍋子裡的醬汁慢慢收乾。看別人好好煮飯，也很療癒。']],
+ [['把一直讓你焦慮的群組設成靜音','boundary','群組靜音','按下靜音的那一刻，你才發現自己的肩膀一直是聳著的。'],['翻相簿，看去年的今天','blank','去年的今天','去年的今天你在煩惱一件事，現在連是什麼都想不太起來了。原來，事情真的會過去。']],
+ [['取消一個用不到的訂閱','boundary','取消訂閱','每個月省下兩百九。小小的斷捨離，也是對自己負責。'],['看朋友家貓咪的限時動態','blank','貓咪限動','貓咪把杯子從桌上推下去，你看了五次，每次都笑。']],
+ [['回覆週末邀約：「這週我想在家休息」','boundary','誠實說想休息','對方回：「好啊，好好休息！」原來誠實說想休息，沒有你想的那麼難。'],['把耳機戴上，聽一首整週都沒空聽的歌','blank','週五的歌','你把音量開大，在心裡跟著唱了副歌。這一週，終於結束了。']]];
+let pianoN=0;
+setInterval(()=>{if(S.scene!=='room'||S.day!==4||!S.id||S.ended||S.dark)return;const N=[659,622,659,622,659,494,587,523,440],stop=S.dailyDone?9:6,k=pianoN++%12;if(k<stop)SND.tone(N[k],.025,.9)},330);
+const DAYOUT={
+ bar:[{t:'週一限定特調',b:[150,48,'週一最需要這個。'],x:'黑板上寫著「週一限定：重新開機」——一杯薄荷檸檬氣泡。調酒師說：「週一最需要這個。」',a:[
+     ['點一杯「重新開機」','冰涼的薄荷衝上來，腦袋真的清醒了一點。週一，好像也沒那麼糟。','care'],
+     ['問他：「你週一也會累嗎？」','他笑了：「每天都累啊。但累的時候看到有人推門進來，就覺得開店是對的。」','honest'],
+     ['只是坐著，看他調酒','冰塊碰撞、搖杯、倒酒。一套動作像儀式，你看著看著就放鬆了。','blank']]},
+  {t:'吧檯上的書',x:'隔壁座位留著一本翻開的書，書籤夾在一半。調酒師說：「那位客人每週二都來，每次讀二十頁就走。」',a:[
+     ['在書籤旁留一張小紙條','你寫：「我也很喜歡這本。」下週二，不知道會不會收到回信。','city'],
+     ['借來讀兩頁','你讀到一句：「大人也是可以迷路的。」你把它抄進手機備忘錄。','blank'],
+     ['跟調酒師聊最近在看的書','你們聊了二十分鐘。他推薦你一本書，還把書名寫在杯墊上給你。','honest']]},
+  {t:'角落的生日',x:'角落那桌突然關了燈，一群人端出蛋糕唱生日快樂歌。壽星是個跟你差不多年紀的上班族，一直在擦眼淚。',a:[
+     ['跟著一起拍手唱歌','壽星朝整間店鞠躬：「謝謝大家！」還分了你一小塊蛋糕。','city'],
+     ['舉杯，遠遠地敬他','他看到了，也舉杯回敬你。兩個陌生人，隔著一間酒館說了聲「辛苦了」。','blank'],
+     ['想起自己上一次被慶祝是什麼時候','你想了很久，然後傳訊息給一個朋友：「下次你生日，我們一起過。」','honest']]},
+  {t:'即興之夜',b:[226,70,'下一位，換你們那桌！'],x:'今晚是即興夜，駐唱邀請台下的人上去唱一首。大家起鬨，麥克風傳到了你這桌。',a:[
+     ['豁出去，上台唱一首','你唱得有點走音，但全場都在拍手。下台時腿在發抖，心卻好輕。','honest'],
+     ['笑著把麥克風傳給下一個人','「我聽就好！」不想做的事，也可以笑著說不。','boundary'],
+     ['點一首歌，讓駐唱替你唱','你點了一首很久沒聽的歌。他唱的時候看向你，像在替你說什麼。','blank']]},
+  {t:'週五的那一杯',b:[150,48,'那位先生請的。'],x:'週五的酒館擠滿了人。調酒師在你面前放了一杯沒點的酒：「那邊那位先生請的，他說你看起來需要。」',a:[
+     ['舉杯點頭道謝，但不過去聊','他也點點頭。剛剛好的距離，剛剛好的善意。','boundary'],
+     ['過去跟他聊聊','他是剛退休的工程師。「以前我也每天這麼晚下班，」他說，「後來才知道，最重要的事都不在辦公室。」','city'],
+     ['請調酒師換成熱茶','「當然可以。」週五晚上，你選擇照顧自己的胃。','care']]}],
+ park:[{t:'夜釣的大叔',x:'堤防邊有個大叔在夜釣，水桶裡空空的。他說：「釣不到沒關係，我是來發呆的。」',a:[
+     ['在他旁邊坐下，一起看浮標','浮標一動也不動。你們就這樣看了二十分鐘，誰也沒說話。','blank'],
+     ['問他為什麼喜歡夜釣','「白天要當爸爸、當員工、當兒子。晚上在這裡，我只要當我自己。」','honest'],
+     ['替他加油：「今晚一定有一條！」','十分鐘後，浮標真的沉下去了。大叔大笑：「你是福星！」','city']]},
+  {t:'跳排舞的阿姨們',x:'廣場上一群阿姨在跳排舞，音響放著很老的台語歌。領頭的阿姨朝你招手：「少年欸，來啦！」',a:[
+     ['跟著跳一首','你同手同腳，阿姨們笑得好開心：「明天再來喔！」','city'],
+     ['在旁邊跟著打拍子','她們跳得好認真，汗流浹背卻一直笑。你看著看著，也笑了。','blank'],
+     ['揮揮手：「我今天腳好痠！」','阿姨哈哈大笑：「那下次！」不想跳的時候說不想跳，就這樣。','boundary']]},
+  {t:'看土星的父女',b:[150,110,'你要不要看土星？'],x:'草地上一對父女架著小小的望遠鏡。小女孩看到你，興奮地說：「你要不要看土星？有環喔！」',a:[
+     ['湊過去看','鏡頭裡真的有一顆小小的、帶著環的土星。你「哇」了一聲，小女孩得意地笑了。','city'],
+     ['問她：「你長大想當什麼？」','「太空人！」她毫不猶豫。你想起小時候，自己也有這麼確定的夢想。','honest'],
+     ['躺在草地上，自己找星星','城市的光太亮，你只找到三顆。但三顆，也很好。','blank']]},
+  {t:'毛毛雨',x:'天空飄起毛毛雨。大家紛紛離開，只剩你和一個沒帶傘的年輕人，一起躲在涼亭裡。',a:[
+     ['分他一半的傘，一起走到捷運站','一路上他說剛面試完，不知道會不會上。分開時你說：「一定會的。」','city'],
+     ['在涼亭裡聽雨','雨打在涼亭的鐵皮屋頂上，叮叮咚咚。你突然不急著回家了。','blank'],
+     ['把傘整把借他，自己淋雨跑回家','你淋得一身濕。他說要還你傘，你說不用了——下次，也記得替自己撐一下傘。','suppress']]},
+  {t:'河邊的小音樂會',x:'河邊有人在辦小小的音樂會，一把吉他、一個木箱鼓，草地上坐滿了人。',a:[
+     ['坐在最後面安靜地聽','最後一首歌，大家都打開手機的手電筒，整片草地像一片星空。','blank'],
+     ['跟著大家一起合唱','你不太會唱，但跟著大家一起喊了副歌。和一群陌生人一起唱歌，原來這麼開心。','city'],
+     ['錄一段傳給家人','家人回：「好棒喔，你看起來過得不錯。」你看著那句話，覺得這週的辛苦都值得了。','honest']]}],
+ walk:[{t:'開到午夜的書店',x:'巷子裡新開了一家開到午夜的小書店，門口黑板寫著：「今天也辛苦了，進來坐坐吧。」',a:[
+     ['進去挑一本書','你挑了一本薄薄的散文集。店員包書時說：「這本很適合睡前看。」','care'],
+     ['跟店主聊開店的事','店主說他以前也是上班族。「有一天我想，人生只有一次。」','city'],
+     ['站在門口讀黑板','你把那句話讀了兩次，然後繼續往前走，腳步輕了一點。','blank']]},
+  {t:'自助洗衣店',x:'你經過一間二十四小時自助洗衣店。裡面只有一個人，坐在烘衣機前看著衣服轉圈圈。',a:[
+     ['進去坐一下，也看衣服轉','烘衣機的聲音很規律，空氣裡都是洗衣精的香味。兩個人一起看衣服轉，誰也沒說話。','blank'],
+     ['跟他聊兩句','他說每週二都來，「因為這是我一週裡唯一可以什麼都不做的半小時。」','city'],
+     ['想起家裡也有一堆衣服沒洗','你笑了出來。回家路上，你決定明天就洗——或者後天。','honest']]},
+  {t:'夜市的射氣球',b:[150,96,'十發一百！'],x:'你走進夜市。射氣球攤的老闆在喊：「十發一百，射中五顆送娃娃！」',a:[
+     ['玩一次','你射中四顆，差一顆。老闆說：「差一點而已啦，送你一個鑰匙圈。」','blank'],
+     ['買杯半糖珍奶，邊走邊逛','珍珠很 Q。你在人群裡慢慢走，覺得自己也是這片熱鬧的一部分。','care'],
+     ['替一個射不中的小朋友加油','小朋友最後一發射中了，轉頭對你比了個讚。','city']]},
+  {t:'機車底下的小煤炭',x:'機車底下有一隻小黑貓，對你「喵」了一聲。旁邊的紙板寫著：「牠叫小煤炭，附近店家一起照顧，請不要餵人類食物喔。」',a:[
+     ['蹲下來，讓牠聞聞你的手','小煤炭蹭了你的手指一下，又鑽回機車底下。被一隻貓認可，今天值得了。','care'],
+     ['買一包貓罐頭，交給店家','店家老闆說：「謝謝你！小煤炭今天賺到了。」','city'],
+     ['遠遠地看牠就好','小煤炭洗臉洗了好久。你看著看著，心情也被洗乾淨了一點。','blank']]},
+  {t:'週五的街頭',b:[150,96,'可以幫我們錄一下嗎？'],x:'週五晚上的街頭好熱鬧。一群大學生在路邊拍跳舞影片，請你幫忙按錄影。',a:[
+     ['幫他們錄，順便喊「再來一次！」','錄了五次才成功，大家歡呼：「要不要一起入鏡？」','city'],
+     ['錄完，笑著繼續散步','你想起自己大學時，也這麼不在乎別人的眼光。那時候真好，現在也還不錯。','blank'],
+     ['委婉地說：「抱歉，我趕時間。」','其實你沒有趕時間，只是不想。沒關係，你不用每次都當那個好人。','boundary']]}]};
+
 /* ================= 外出：巷口酒館、河濱公園、街上走走 ================= */
 const OUTF={care:'你在外面也記得照顧自己。',city:'你和這座城市裡的陌生人，交換了一點溫度。',honest:'你對著外面的世界，說了一句真心話。',boundary:'你守住了屬於自己的夜晚。',blank:'你讓自己在外面好好發了一會兒呆。',suppress:'你又先替別人想了一次——下次，也可以先想想自己。',write:'你把心事寫在餐巾紙上，帶回了家。'};
 const OUT={
@@ -942,7 +1082,7 @@ function outing(k){const P=OUT[k];S.out={k,n:0};OX.fx=null;OX.t0=performance.now
     show(P.n,P.arr,[{l:'待一會兒',cls:'pri',fn:()=>outEv()},{l:'還是回家吧',cls:'ghost',fn:()=>home()}])});
 }
 function outEv(){const k=S.out.k,P=OUT[k],seen=S.seenOut[k]=S.seenOut[k]||[];let pool=P.ev.filter((_,i)=>!seen.includes(i));if(!pool.length){seen.length=0;pool=P.ev}
-  const E=pick(pool);seen.push(P.ev.indexOf(E));S.out.n++;OX.fx=E.fx||null;OX.t0=performance.now();
+  let E;if(!S.dayOut[k]){S.dayOut[k]=1;E=DAYOUT[k][S.day-1]}else{E=pick(pool);seen.push(P.ev.indexOf(E))}S.out.n++;OX.fx=E.fx||null;OX.t0=performance.now();
   if(k==='walk')ST.tg=WAY[Math.min(3,S.out.n)];
   sub('');if(E.b)setTimeout(()=>bub(...E.b),k==='walk'?1600:500);if(!E.b)SND.ping();
   show(E.t,E.x,[...E.a.map(([l,r,tag])=>({l,s:'花費 1 精力',fn:()=>{spend('out',tag,1,`今晚你出門去了${P.n}。`+OUTF[tag]);
@@ -1148,7 +1288,7 @@ function layout(){
   placeHS();
 }
 function buildHS(){hsBox.innerHTML=HS.map((h,i)=>`<button class="hs" type="button" data-h="${i}" aria-label="${h.l}"><span class="dot"></span><span class="lb">${h.l}</span></button>`).join('');placeHS();}
-function placeHS(){hsBox.style.display=S.scene==='room'?'':'none';hsBox.querySelectorAll('.hs').forEach(b=>{const [x,y]=HS[+b.dataset.h].p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&HS[+b.dataset.h].k!=='bed')})}
+function placeHS(){hsBox.style.display=S.scene==='room'?'':'none';hsBox.querySelectorAll('.hs').forEach(b=>{const [x,y]=HS[+b.dataset.h].p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&HS[+b.dataset.h].k!=='bed');b.style.display=HS[+b.dataset.h].k==='daily'&&S.dailyDone?'none':''})}
 hsBox.addEventListener('click',e=>{const b=e.target.closest('.hs');if(b){SND.blip();go(HS[+b.dataset.h].k)}});
 new ResizeObserver(layout).observe(stage);
 
@@ -1166,8 +1306,8 @@ const evReady=()=>!S.evDone&&S.log.length>=2&&(S.id!=='couple'||S.phoneDone);
 function idle(){
   if(evReady())return event();
   if(S.ap<=0)return show('精力用完了','時鐘指向午夜，身體比你先一步說了晚安。是時候把今天收起來了。',[{l:'躺上床，結束今晚',cls:'pri',fn:()=>sleep()}]);
-  show(hh()+':00 的房間',`還有 ${S.ap} 點精力。點一下發著微光的物件，順序由你決定。`,[
-    ...HS.map(h=>({l:h.l,chip:true,fn:()=>go(h.k)}))]);
+  S.dark=null;show(hh()+':00 的房間',`還有 ${S.ap} 點精力。點一下發著微光的物件，順序由你決定。`+(S.dailyDone?'':`\n\n今晚好像有點不一樣——${DAILY[S.day-1].l}。`),[
+    ...HS.filter(h=>!(h.k==='daily'&&S.dailyDone)).map(h=>({l:h.l,chip:true,fn:()=>go(h.k)}))]);
 }
 function result(title,text){
   const next=S.ap<=0?{l:'精力用完了，上床睡覺',cls:'pri',fn:()=>sleep()}:{l:'回到房間',cls:'pri',fn:()=>idle()};
@@ -1178,11 +1318,12 @@ function go(k){
   if(k==='bed')return bed();
   if(S.ap<=0)return idle();
   if(evReady())return event();
-  ({desk,kitchen,phone,window:win,out:goOut})[k]();
+  ({desk,kitchen,phone,window:win,out:goOut,daily:dailyEv})[k]();
 }
 function desk(){
   show('書桌・筆電','筆電還開著，游標在空白處一閃一閃。今晚要拿它做什麼呢？',[
-    {l:'處理未完的工作',s:'花費 1 精力',fn:()=>{spend('work',null,0,FRAG.work);result('把工作往前推一點',ID[S.id].work)}},
+    {l:'處理未完的工作',s:'花費 1 精力',fn:()=>{spend('work',null,0,FRAG.work);result('把工作往前推一點',S.day>1?WORK_D[S.day-1]:ID[S.id].work)}},
+    (([l,tag,r])=>({l,s:'花費 1 精力',fn:()=>{spend('deskx',tag,1,'你在書桌前，做了一件只為自己做的小事。');result(l,r)}}))(DESK_X[S.day-1]),
     {l:'寫下此刻真實的心情',s:'花費 1 精力・會寫進今晚的晚安信',fn:()=>write()},
     {l:'先不要，回到房間',cls:'ghost',fn:()=>idle()}]);
 }
@@ -1198,7 +1339,10 @@ function write(){
   ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta){document.body.classList.remove('typing');layout()}},180));
 }
 function kitchen(){
-  const I=ID[S.id],first=!S.kitchenSeen;
+  const I=ID[S.id],first=!S.kitchenSeen,K=KITCH[S.day-1];
+  if(K)return show('廚房・餐桌',first?K.x:'你又晃回廚房。冰箱的燈亮起來，像一個永遠在等你的朋友。',[
+    ...K.f.map(([l,tag,r])=>({l,s:'花費 1 精力',fn:()=>{S.kitchenSeen=true;spend('food',tag,1,tag==='care'?FRAG.care:'你給自己弄了點簡單的東西吃，不用很像樣，也算數。');result(l,r)}})),
+    {l:'什麼都不吃，回到房間',cls:'ghost',fn:()=>idle()}]);
   show('廚房・餐桌',first?I.kitchen:'你又晃回廚房。冰箱的燈亮起來，像一個永遠在等你的朋友。',[
     ...FOOD.map(([l,tag],i)=>({l,s:'花費 1 精力',fn:()=>{S.kitchenSeen=true;if(i===1)S.tea=true;spend('food',tag,1,i===2?FRAG.beer:FRAG.care);result(l,first?I.food[i]:GEN_FOOD[i])}})),
     {l:'什麼都不吃，回到房間',cls:'ghost',fn:()=>idle()}]);
@@ -1206,19 +1350,18 @@ function kitchen(){
 function phone(){
   const I=ID[S.id],C=D(),PX=S.day>1&&C.ph?C.ph.x:I.phone,PA=S.day>1&&C.ph?C.ph.a:I.pa;
   if(S.phoneDone)return show('沙發・手機','你窩進沙發又滑了一下手機，暫時沒有新訊息，螢幕的光淡淡地照著你的臉。',[
-    {l:'開啟勿擾模式，把手機扣在抱枕下',s:'花費 1 精力',fn:()=>{spend('phone2','boundary',1,null);result('勿擾模式','螢幕扣下的那一刻，整個房間好像大了一點。今晚剩下的時間，是你自己的。')}},
-    {l:'看幾支小動物影片',s:'花費 1 精力',fn:()=>{spend('phone2','blank',1,null);result('小動物影片','一隻柴犬在雪地裡打滾，你笑出聲。有時候療癒就是這麼簡單。')}},
+    ...PH2[S.day-1].map(([l,tag,tt,r])=>({l,s:'花費 1 精力',fn:()=>{spend('phone2',tag,1,null);result(tt,r)}})),
     {l:'回到房間',cls:'ghost',fn:()=>idle()}]);
   show('沙發・手機',PX+'\n\n你想怎麼回應？沒有標準答案，每一種都會被溫柔接住。',[
     ...PA.map(([l,r],i)=>({l,s:PHONE_L[i]+'・花費 1 精力',fn:()=>{S.phoneDone=true;S.phTag=PHONE_T[i];spend('phone',PHONE_T[i],2,PHONE_F[PHONE_T[i]]);result(PHONE_L[i],r)}})),
     {l:'先不看，回到房間',cls:'ghost',fn:()=>idle()}]);
 }
 function win(){
-  show('窗邊・收音機','窗外的城市還醒著。收音機放在窗台上，指針微微發著光。',[
+  show('窗邊・收音機','窗外的城市還醒著。'+WINX[S.day-1]+'收音機放在窗台上，指針微微發著光。',[
     ...['關閉','城市微雨','深夜白噪音'].map((l,m)=>({l,chip:true,on:SND.mode===m,fn:()=>{SND.set(m);win()}})),
     {l:'接收城市電波',s:'花費 1 精力・偷聽這座城市裡陌生人的故事',fn:()=>{let pool=RADIO.filter((_,i)=>!S.heard.includes(i));if(!pool.length){S.heard=[];pool=RADIO}const st=pick(pool);S.heard.push(RADIO.indexOf(st));
       spend('radio','city',1,FRAG.radio);SND.tone(880,.03,1.2);result('城市電波','轉動旋鈕，沙沙聲裡浮出一個聲音——\n\n'+st)}},
-    {l:'靜靜看一會兒窗外',s:'花費 1 精力',fn:()=>{spend('gaze','blank',1,FRAG.gaze);result('看著窗外',(SND.mode===1?'雨絲斜斜地劃過玻璃，':'')+'你把額頭靠在微涼的玻璃上。對面大樓還有幾扇窗亮著，每一扇裡都有一個還沒睡的人。你們互不認識，卻一起守著這個夜晚。')}},
+    {l:'靜靜看一會兒窗外',s:'花費 1 精力',fn:()=>{spend('gaze','blank',1,FRAG.gaze);result('看著窗外',S.day>1?GAZE[S.day-1]:(SND.mode===1?'雨絲斜斜地劃過玻璃，':'')+'你把額頭靠在微涼的玻璃上。對面大樓還有幾扇窗亮著，每一扇裡都有一個還沒睡的人。你們互不認識，卻一起守著這個夜晚。')}},
     {l:'回到房間',cls:'ghost',fn:()=>idle()}],`<div class="meta">環境音切換不花精力，隨時可以改。</div>`);
 }
 function event(){
