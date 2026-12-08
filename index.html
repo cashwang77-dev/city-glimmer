@@ -73,6 +73,13 @@ h2{font-size:26px}
 .btn.pri .tag{color:#5a3a40}
 .btn .tag.ic{display:inline;margin-left:8px;color:var(--peach);letter-spacing:2px}
 #pfold{display:none;flex:none;align-self:center;width:88px;height:26px;margin:0 0 -4px;border:0;background:none;padding:0;position:relative}#pfold::before{content:'';position:absolute;left:26px;right:26px;top:10px;height:5px;border-radius:3px;background:rgba(255,220,200,.35)}body.pmin #pfold::after{content:'展開';position:absolute;left:0;right:0;top:12px;font-size:11px;color:var(--mute);text-align:center}body.pmin #pfold{height:34px}
+.mgb{position:relative;width:100%;flex:none;box-sizing:border-box;height:26px;border-radius:13px;background:rgba(255,255,255,.07);border:1px solid var(--line);overflow:hidden}
+.mgz{position:absolute;top:0;bottom:0;background:rgba(140,220,160,.38)}.mgm{position:absolute;top:-2px;bottom:-2px;width:5px;margin-left:-2px;background:#ffe0a8;border-radius:3px;box-shadow:0 0 8px #ffc870}
+.mgs{display:flex;gap:6px;font-size:13px;color:var(--mute)}.mgs b{font-weight:400;padding:1px 8px;border-radius:9px;border:1px solid var(--line)}.mgs b.ok{color:#9fe3b0;border-color:#9fe3b0}.mgs b.ng{color:#e8a0a0;border-color:#e8a0a0}
+.lwg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:230px;padding:10px;border-radius:8px;background:#151126;border:1px solid var(--line)}
+.lw{height:38px;border-radius:3px;border:1px solid #3a3256;background:#221c3a;cursor:pointer;transition:background .12s,box-shadow .12s}.lw.on{background:#ffd890;box-shadow:0 0 14px #ffc870}.lw.bad{background:#a05a6a}
+.lwg.wait .lw{cursor:default}
+body.mgon #panel{max-height:calc(var(--vh,100dvh)*.62)!important}
 .pmore{align-self:flex-start;min-width:56px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);font-size:20px;line-height:1;animation:breathe2 2.4s ease-in-out infinite}
 .txt.fade{animation:fin .6s ease}@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes breathe2{0%,100%{opacity:.45}50%{opacity:1}}
@@ -253,7 +260,8 @@ const BADGES={
   blank:{n:'今晚只當回自己',g:'自',c:'#9488cc'},
   care:{n:'有好好吃飯的大人',g:'暖',c:'#d99d52'},
   city:{n:'聽見城市的心跳',g:'城',c:'#5f95c9'},
-  sleep:{n:'早點睡',g:'眠',c:'#a08bb5'}
+  sleep:{n:'早點睡',g:'眠',c:'#a08bb5'},
+  town:{n:'街坊的熟面孔',g:'坊',c:'#c9a05a'}
 };
 const FOOD=[['吃點宵夜','care'],['泡一杯熱茶','care'],['開一罐啤酒','blank']];
 const PHONE_L=['壓抑迎合','設定界線／拒絕','坦誠傾訴','已讀放空'];
@@ -673,7 +681,7 @@ function weekTone(ph){const c={};if(!ph.some(Boolean))return 'blank';ph.forEach(
 /* ================= 狀態 ================= */
 const S={id:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20,scene:'title',fade:0,fadeT:0,ptime:'18:42'};
 const hh=()=>20+(4-S.ap);
-function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},planeDone:false,wallDone:false,hubDone:{},hubX:null,scene:'room',fadeT:0});Object.assign(PW,{x:88,tg:null,act:null,dir:1,near:null,jy:0,vy:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
+function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},planeDone:false,wallDone:false,hubDone:{},hubX:null,scene:'room',fadeT:0,npcDone:{},npcFin:null,watered:false});MG.on=false;Object.assign(PW,{x:88,tg:null,act:null,dir:1,near:null,jy:0,vy:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
   const C=D(),pv=progOf(id).ph[S.day-2],re=S.day>1&&C.re&&C.re[pv]?C.re[pv]+'\n\n':'';if(S.day>1&&!C.ev)S.evDone=true;
   show(`第${S.day}夜・${DAYS[S.day-1]}《${C.t}》`,(S.day>1?re+C.intro:ID[id].intro)+'\n\n房間裡有幾樣東西正微微發著光。走過去看看，先做什麼都可以。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);walkHint();}
 function walkHint(){try{if(localStorage.getItem('cityGlimmer.walk2'))return;localStorage.setItem('cityGlimmer.walk2','1')}catch(e){}
@@ -850,7 +858,7 @@ function drawRoom(t){
   const fc=mixH(v.floor,'#1a1318',nq*.45),fd=dk(fc,.3),fl=lt(fc,.06);
   R(V.x0,118,W,V.y1-118,fc);
   for(let y=118,r=0;y<V.y1;y+=6,r++){R(V.x0,y,W,1,fd);R(V.x0,y+1,W,1,fl);for(let x=Math.floor(V.x0/30)*30+(r%2)*15;x<V.x1;x+=30)R(x,y+1,1,5,fd)}
-  drawWin(t,nq);
+  drawWin(t,nq);drawPlant();
   // 時鐘
   circ(75,30,7,'#6b4a52');circ(75,30,6,'#f3e6d8');for(const [a,b] of [[75,24],[75,36],[69,30],[81,30]])R(a,b,1,1,'#6b4a52');
   const ha=((S.clk%12)/12)*Math.PI*2-Math.PI/2,ma=(S.clk%1)*Math.PI*2-Math.PI/2;
@@ -1303,6 +1311,7 @@ function stopAct(h){if(!hubOn())return;
     {l:'只是經過',cls:'ghost',fn:()=>hubIdle()}])}
   if(S.ap<=0)return show(h.l,'累了，今天先這樣。',hubBack());
   if(h.go){S.hubX=h.w;return outing(h.go)}
+  if(NPC[h.k]&&(npcLoad()[h.k]||0)<NPC[h.k].c.length)return npcAct(h);
   const P=OUT.walk,E=h.k==='eve'?DAYOUT.walk[S.day-1]:P.ev[h.ev];if(h.k==='eve')S.dayOut.walk=1;S.hubDone[h.k]=1;posHub();
   sub('');if(E.b)setTimeout(()=>bub(125,E.b[1],E.b[2]),300);else SND.ping();
   show(E.t,E.x,[...E.a.map(([l,r,tag])=>({l,s:'花費 1 精力',fn:()=>{spend('out',tag,1,'今晚你出門去了附近的街上。'+OUTF[tag]);show(E.t,r,hubBack())}})),
@@ -1548,6 +1557,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))re
   if(walkOn()&&(k==='ArrowLeft'||k==='a'||k==='A')){KEY.l=1;e.preventDefault()}else if(walkOn()&&(k==='ArrowRight'||k==='d'||k==='D')){KEY.r=1;e.preventDefault()}
   else if(walkOn()&&!e.repeat&&(k==='ArrowUp'||k==='w'||k==='W'||(k===' '&&!e.target.closest('button')))){e.preventDefault();roomOn()?jump(PW):jump(ST)}
   else if(!e.repeat&&(k==='e'||k==='E'||(k===' '&&!walkOn()&&!e.target.closest('button'))||(k==='Enter'&&!e.target.closest('button')))){e.preventDefault();actKey()}});
+document.addEventListener('keydown',e=>{if(MG.on!=='noodle'||e.target.closest('input,textarea'))return;const k=e.key;if(k===' '||k==='e'||k==='E'||k==='Enter'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)noodleHit()}},true);
 document.addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')KEY.l=0;if(k==='ArrowRight'||k==='d'||k==='D')KEY.r=0});
 window.addEventListener('blur',()=>{KEY.l=KEY.r=0});
 new ResizeObserver(layout).observe(stage);
@@ -1559,7 +1569,7 @@ function show(title,text,ch,extra=''){
   const ps=text?String(text).split(/\n{2,}/).filter(x=>x.trim()):[];
   FN=[];const btn=c=>{FN.push(c.fn);return `<button type="button" class="${c.chip?'chip'+(c.on?' on':''):'btn '+(c.cls||'')}" data-i="${FN.length-1}">${esc(c.l)}${c.s?tagH(c.s):''}</button>`};
   const chips=ch.filter(c=>c.chip).map(btn).join(''),main=ch.filter(c=>!c.chip).map(btn).join('');
-  panel.classList.toggle('thin',!ch.length&&!extra);document.body.classList.remove('pmin');
+  panel.classList.toggle('thin',!ch.length&&!extra);document.body.classList.remove('pmin','mgon');
   panel.innerHTML=`<button type="button" id="pfold" aria-label="收合或展開文字"></button><div class="meta">${S.id?esc(ID[S.id].name)+` · 第 ${S.day} / ${WEEK} 夜 · `:''}${S.scene==='room'||S.out?`${hh()}:00 · 精力 ${Math.max(0,S.ap)}/4`:'下班路上'}</div><h2>${esc(title)}</h2>${ps.length?`<div class="txt">${esc(ps[0])}</div>`:''}${ps.length>1?'<button type="button" class="pmore" id="pmore" aria-label="繼續看">⋯</button>':''}${extra}${chips?`<div class="chips">${chips}</div>`:''}<div class="ch">${main}</div>`;
   panel.scrollTop=0;
   if(ps.length>1){let k=1;const mo=$('#pmore');mo.onclick=()=>{SND.blip();const d=document.createElement('div');d.className='txt fade';d.textContent=ps[k++];mo.before(d);if(k>=ps.length)mo.remove()}}
@@ -1605,9 +1615,11 @@ function kitchen(){
   const I=ID[S.id],first=!S.kitchenSeen,K=KITCH[S.day-1];
   if(K)return show('廚房・餐桌',first?K.x:'你又晃回廚房。冰箱的燈亮起來，裡面跟早上一樣空。',[
     ...K.f.map(([l,tag,r])=>({l,s:'花費 1 精力',fn:()=>{S.kitchenSeen=true;spend('food',tag,1,tag==='care'?FRAG.care:'你隨便弄了點東西吃，不好看，但吃飽了。');result(l,r)}})),
+    {l:'煮一碗泡麵',s:'花費 1 精力・小遊戲',fn:()=>noodle()},
     {l:'什麼都不吃，回到房間',cls:'ghost',fn:()=>idle()}]);
   show('廚房・餐桌',first?I.kitchen:'你又晃回廚房。冰箱的燈亮起來，裡面跟早上一樣空。',[
     ...FOOD.map(([l,tag],i)=>({l,s:'花費 1 精力',fn:()=>{S.kitchenSeen=true;if(i===1)S.tea=true;spend('food',tag,1,i===2?FRAG.beer:FRAG.care);result(l,first?I.food[i]:GEN_FOOD[i])}})),
+    {l:'煮一碗泡麵',s:'花費 1 精力・小遊戲',fn:()=>noodle()},
     {l:'什麼都不吃，回到房間',cls:'ghost',fn:()=>idle()}]);
 }
 function phone(){
@@ -1626,6 +1638,8 @@ function win(){
     ...['關閉','城市微雨','深夜白噪音'].map((l,m)=>({l,chip:true,on:SND.mode===m,fn:()=>{SND.set(m);win()}})),
     {l:'接收城市電波',s:'花費 1 精力・偷聽這座城市裡陌生人的故事',fn:()=>{let pool=RADIO.filter((_,i)=>!S.heard.includes(i));if(!pool.length){S.heard=[];pool=RADIO}const st=pick(pool);S.heard.push(RADIO.indexOf(st));
       spend('radio','city',1,FRAG.radio);SND.tone(880,.03,1.2);result('城市電波','轉動旋鈕，沙沙聲裡出現一個聲音：\n\n'+st)}},
+    ...(S.watered?[]:[{l:'替窗台的小盆栽澆水',s:'不花精力・每晚一次',fn:()=>waterPlant()}]),
+    {l:'記住對面大樓亮燈的順序',s:'花費 1 精力・小遊戲',fn:()=>lights()},
     ...(S.planeDone?[]:[{l:'窗外好像有什麼飛過來了',s:'不花精力・其他玩家摺的紙飛機',fn:()=>planeWin()}]),
     {l:'靜靜看一會兒窗外',s:'花費 1 精力',fn:()=>{spend('gaze','blank',1,FRAG.gaze);result('看著窗外',S.day>1?GAZE[S.day-1]:(SND.mode===1?'雨絲斜斜地劃過玻璃，':'')+'你把額頭靠在微涼的玻璃上。對面大樓還有幾扇窗亮著，每一扇裡都有一個還沒睡的人。你們互不認識，卻一起守著這個夜晚。')}},
     {l:'回到房間',cls:'ghost',fn:()=>idle()}],`<div class="meta">環境音切換不花精力，隨時可以改。</div>`);
@@ -1682,6 +1696,83 @@ function bed(){
 }
 function sleep(){if(!S.evDone&&(S.log.length>=1||S.day>1)){S.toEnd=true;return event()}end()}
 
+/* ================= 街坊支線：同一個人，一晚走一步 ================= */
+const NPC={
+ conv:{n:'阿哲',c:[
+  {x:'櫃台後面的店員在背書，看到你進來，把書塞到收銀機下面。名牌寫著「阿哲」。',a:[['買一瓶水，跟他說辛苦了','他愣了一下才說謝謝。結帳的時候，你看到書背上寫著「高考」。','care'],['說：「你繼續讀，我自己看。」','他笑了一下，把書又拿出來。你逛了一圈，他一直停在同一頁。','boundary']]},
+  {x:'阿哲在背法條，嘴巴一直動。看到你，他舉起書：「可以幫我抽考嗎？三題就好。」',a:[['抽三題','錯一題。他在那頁折了一個角：「這題明天再考我。」','honest'],['說今天腦袋不行，改天','「也是，這時間誰腦袋行。」他自己繼續念。','boundary']]},
+  {x:'阿哲眼睛很紅。「後天考試。」他把一盒過期飯糰放進報廢籃，又拿出來。「店長說報廢的可以吃。」',a:[['陪他一起吃報廢飯糰','鮭魚口味，有點乾。你們站在冰櫃旁邊吃完，誰都沒講話。','care'],['跟他說考完就好了','「考完還有下一個。」他說，但還是點了點頭。','honest']]},
+  {x:'櫃台站的是別人。「阿哲考試去了，請三天假。」收銀機旁貼了一張便利貼：「考完回來，請等我。」',a:[['在便利貼下面寫「加油」','你借了櫃台的筆，字有點歪，跟他的字貼在一起。','write'],['買一包他常吃的那種餅乾','新店員看了你一眼。餅乾帶回家，放在桌上。','care']]},
+  {x:'阿哲回來了，頭髮剪短。「考完了，不知道有沒有上。」他拿出折了角的那一頁。「這題有考，我寫對了。」',a:[['跟他擊掌','他手很冰，剛整理完冷藏區。擊掌聲在店裡很大，他自己笑出來。','honest'],['說：「不管上沒上，你撐完了。」','他沒回話，把你的水算成半價。「員工價，別說出去。」','care']]}]},
+ busk:{n:'小咪',c:[
+  {x:'騎樓下有個女生在彈吉他，同一首歌唱到一半就停，再從頭來。吉他盒裡只有兩個銅板。',a:[['站著聽完一遍','她又停在同一個地方。「後面還沒寫好。」她說，像在跟吉他講話。','blank'],['丟一個十塊進盒子','銅板撞到銅板，叮一聲。她點點頭，換一首歌給你聽。','care']]},
+  {x:'她記得你。「你是上次那個。」她說這首叫〈末班車〉，寫每天搭末班車的人。「最後一句一直想不到。」',a:[['說：「末班車上大家都在看手機。」','她彈了兩個和弦，搖頭：「太真了，會哭。」但她把那句寫在手背上。','honest'],['說：「我都坐最後一節，人最少。」','「最後一節。」她念了兩遍，把它寫在手背上。','honest']]},
+  {x:'今天她沒彈，抱著吉他坐在台階上。「房東說下個月漲房租。」她把吉他盒裡的銅板倒出來數，一百二十三塊。',a:[['坐下來陪她再數一次','還是一百二十三。她笑了：「至少沒算錯。」','care'],['說：「唱一首開心的吧。」','她彈了一首兒歌，唱得很大聲。路過的阿伯跟著哼了兩句。','blank']]},
+  {x:'她把〈末班車〉唱完了。最後一句是：「最後一節車廂，有人跟我一樣醒著。」唱完她看著你：「這句有你的份。」',a:[['鼓掌','騎樓下只有你在拍手，聲音被柱子彈回來，聽起來像好幾個人。','honest'],['問：「下禮拜還在嗎？」','「在。漲房租也在。」她把背帶調緊一點。','boundary']]},
+  {x:'騎樓柱子貼了一張手寫海報：「週六晚上，河濱公園，〈末班車〉第一次唱完整。」她不在。海報角落畫了一節車廂，裡面坐兩個人。',a:[['拍下海報','拍了兩張，第一張手抖。存進相簿，取名「週六」。','write'],['把翹起來的角壓平','膠帶不太黏，你多按了幾秒。這樣風吹就不會掉。','care']]}]},
+ stall:{n:'阿姨',c:[
+  {x:'宵夜攤阿姨一邊煮麵一邊看手機影片，音量開很大，是一個男生在講外語。「我兒子，在德國。」',a:[['點一碗乾麵','你的麵多了一顆滷蛋。「他也愛吃這個。」','care'],['問她兒子在做什麼','「做車子的，我也聽不懂。」她把影片倒回去再看一次。','honest']]},
+  {x:'阿姨把手機遞給你：「這個怎麼傳聲音？他叫我不要打字，打太慢。」',a:[['教她按住麥克風講話','她按住，對手機大喊：「有沒有吃飯！」放開，送出去了。她很得意。','care'],['幫她把字放大','字變大，她瞇著的眼睛打開了。「早說嘛。」','care']]},
+  {x:'阿姨的手機一直震。「他回了！」她把語音放給你聽，男生說：「有啦有吃啦，媽妳也早點收。」',a:[['說：「他叫妳早點收欸。」','「收什麼收，你們這些晚下班的要吃什麼。」她還是多煮一碗給你。','honest'],['點頭，安靜吃麵','麵有點鹹。阿姨把語音放了第三次。','blank']]},
+  {x:'攤子沒開，鐵捲門貼著紅紙：「去德國看兒子，休息兩週。」字很大，旁邊畫了一架飛機。',a:[['去便利商店買碗泡麵代替','泡麵也是麵。你站在攤子前面吃，覺得少了一顆滷蛋。','care'],['拍下紅紙傳給朋友','朋友回：「這阿姨好可愛。」你也覺得。','honest']]},
+  {x:'阿姨回來了，攤子上多一罐德國芥末醬。「兒子帶我去吃豬腳，很大一隻，吃不完。」她塞給你一包餅乾，包裝上都是看不懂的字。',a:[['收下，說謝謝','餅乾很甜。阿姨說下次換你出國，要帶東西回來給她。','care'],['問她德國冷不冷','「冷死了，但他房間很暖。」講到這裡，她停下來攪了一下湯。','honest']]}]}
+};
+const NPCFIN={conv:'便利商店的阿哲考完試了，那一題他寫對了。',busk:'騎樓下的〈末班車〉寫完了，最後一句有你的份。',stall:'宵夜攤的阿姨從德國回來，給你帶了一包看不懂字的餅乾。'};
+function npcLoad(){try{return JSON.parse(localStorage.getItem('cityGlimmer.npc.v1'))||{}}catch(e){return{}}}
+function npcSave(o){try{localStorage.setItem('cityGlimmer.npc.v1',JSON.stringify(o))}catch(e){}}
+function npcAct(h){const N=NPC[h.k],st=npcLoad(),c=st[h.k]||0,C=N.c[c];S.hubDone[h.k]=1;posHub();sub('');SND.ping();
+  show(`${h.l}・${N.n}`,C.x,[...C.a.map(([l,r,tag])=>({l,s:'花費 1 精力',fn:()=>{const o=npcLoad();o[h.k]=c+1;npcSave(o);S.npcDone[h.k]=1;if(c+1===N.c.length)S.npcFin=h.k;
+      spend('npc',tag,1,`你在${h.l}又遇到了${N.n}。`+OUTF[tag]);show(`${h.l}・${N.n}`,r,hubBack(),`<div class="meta">${N.n}的故事 ${c+1} / ${N.c.length}${c+1===N.c.length?'・完':'・明晚再來'}</div>`)}})),
+    {l:'點點頭，繼續走',cls:'ghost',fn:()=>hubIdle()}],`<div class="meta">${N.n}的故事 ${c+1} / ${N.c.length}・還有 ${S.ap} 點精力</div>`);
+}
+function npcLine(){const o=npcLoad();return Object.keys(NPC).map(k=>`${NPC[k].n} ${Math.min(o[k]||0,5)}/5`).join('・')}
+
+/* ================= 窗台的小盆栽：一晚澆一次 ================= */
+const PLANT_T=['你把杯子裡剩的水倒進小盆子。土是乾的，水一下就不見了。上個房客留下的，不知道種了什麼。','土裡冒出一點綠。很小，要靠很近才看得到。','兩片葉子打開了，像一個人剛睡醒在伸懶腰。','長高了一截，開始往窗戶那邊歪，牠在找光。','葉子多到可以數了：七片。你數了兩次。','頂端鼓起一個小小的花苞，綠色的，包得很緊。','花開了。黃色的，一朵，小小的，對著窗外那些還亮著的窗。'];
+function plantLoad(){try{return JSON.parse(localStorage.getItem('cityGlimmer.plant.v1'))||{n:0}}catch(e){return{n:0}}}
+function waterPlant(){const p=plantLoad();p.n=Math.min(PLANT_T.length,(p.n||0)+1);try{localStorage.setItem('cityGlimmer.plant.v1',JSON.stringify(p))}catch(e){}S.watered=true;SND.tone(660,.03,.5);
+  show('窗台・小盆栽',PLANT_T[p.n-1],[{l:'回到窗邊',cls:'pri',fn:()=>win()}],`<div class="meta">每晚可以澆一次・不花精力${p.n>=PLANT_T.length?'・已經開花了':'・第 '+p.n+' 次'}</div>`)}
+function drawPlant(){if(!S.id)return;const n=Math.min(7,plantLoad().n||0);
+  R(103,67,7,5,'#b8664a');R(102,66,9,2,'#c8785a');R(103,71,7,1,'#8a4a36');R(104,67,5,1,'#5a3a2a');
+  if(n<2)return;const h=[0,0,2,4,7,9,11,12][n];R(106,66-h,1,h,'#5f9a58');
+  if(n>=3){R(104,65-Math.min(h,3),2,1,'#7ab86e');R(107,64-Math.min(h,3),2,1,'#7ab86e')}
+  if(n>=4){R(107,62-Math.floor(h/2),3,1,'#6aa860');R(103,63-Math.floor(h/2),3,1,'#6aa860')}
+  if(n>=5){R(104,60-h+4,2,1,'#7ab86e');R(107,59-h+4,2,1,'#7ab86e')}
+  if(n===6)R(105,65-h,3,2,'#8ac070');
+  if(n>=7){R(105,64-h,3,3,'#f2d050');R(106,63-h,1,1,'#f2d050');R(104,65-h,1,1,'#f2d050');R(108,65-h,1,1,'#f2d050');R(106,65-h,1,1,'#c87a30')}
+}
+
+/* ================= 小遊戲：煮泡麵（抓時機） ================= */
+const MG={on:false};window.__cg={S,MG,HUB,load:()=>load()};
+const NOODLE=[['倒熱水','綠色那一段就是內側的線，指針跑到那裡就停。'],['掀蓋子','麵泡得剛好軟的那一刻掀開。'],['打蛋','蛋黃要落在碗的正中間。']];
+function noodle(){Object.assign(MG,{on:'noodle',step:0,res:[]});noodleStep()}
+function noodleStep(){const st=MG.step,[t,x]=NOODLE[st],zw=[26,20,15][st],z0=10+Math.floor(Math.random()*(80-zw));Object.assign(MG,{z0,zw,pos:0,dir:1,sp:[.055,.075,.095][st]});
+  show(`煮泡麵・${t}`,x,[{l:'停！',cls:'pri',fn:()=>noodleHit()},{l:'不煮了',cls:'ghost',fn:()=>{MG.on=false;idle()}}],
+   `<div class="mgb"><i class="mgz" style="left:${z0}%;width:${zw}%"></i><i class="mgm" id="mgm"></i></div><div class="mgs">${NOODLE.map((n,i)=>`<b class="${MG.res[i]===undefined?'':MG.res[i]?'ok':'ng'}">${n[0]}</b>`).join('')}</div><div class="meta">按「停！」，或按空白鍵／E</div>`);document.body.classList.add('mgon');
+  let last=performance.now();const loop=now=>{if(MG.on!=='noodle'||MG.step!==st)return;const m=$('#mgm');if(!m)return;const dt=Math.min(50,now-last);last=now;
+    MG.pos+=MG.dir*MG.sp*dt;if(MG.pos>=100){MG.pos=100;MG.dir=-1}if(MG.pos<=0){MG.pos=0;MG.dir=1}m.style.left=MG.pos+'%';requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+function noodleHit(){if(MG.on!=='noodle')return;const ok=MG.pos>=MG.z0-1&&MG.pos<=MG.z0+MG.zw+1;MG.res.push(ok);ok?SND.tone(880,.03,.25):SND.tone(220,.03,.3);
+  if(++MG.step<NOODLE.length)return noodleStep();
+  MG.on=false;const k=MG.res.filter(Boolean).length;S.kitchenSeen=true;
+  spend('food','care',1,k===3?'你煮了一碗很完美的泡麵，連蛋黃都在正中間。':'你替自己煮了一碗泡麵，不完美，但是熱的。');
+  result(['煮爛了','有點爛','還不錯','完美的一碗'][k],['水倒太多，麵泡太久，蛋還破了。你看著那碗糊糊的東西，笑了出來，還是全部吃完。','水多了一點，麵軟了一點。湯喝起來比較淡，但很燙，喝下去胃暖暖的。','只差一點點。麵很Q，蛋黃稍微偏了一邊，像在看旁邊。','水剛好到線，麵剛好軟，蛋黃剛好在正中間。你拍了一張照，沒有傳給任何人。'][k])}
+
+/* ================= 小遊戲：對面大樓的燈（記順序） ================= */
+function lights(){Object.assign(MG,{on:'lights',lv:0,seq:[],inp:0,busy:true});lightsRound()}
+function lightsRound(){const n=MG.lv+3;MG.seq=[];for(let i=0;i<n;i++){let v;do{v=Math.floor(Math.random()*9)}while(v===MG.seq[i-1]);MG.seq.push(v)}MG.inp=0;MG.busy=true;
+  show('對面大樓的燈',`第 ${MG.lv+1} 輪・對面的窗會一扇一扇亮起來，記住順序，再照著點一次。`,[{l:'不玩了',cls:'ghost',fn:()=>{MG.on=false;win()}}],
+   `<div class="lwg wait" id="lwg">${Array.from({length:9},(_,i)=>`<button type="button" class="lw" data-w="${i}" aria-label="第${i+1}扇窗"></button>`).join('')}</div><div class="meta" id="lwm" aria-live="polite">看好……</div>`);document.body.classList.add('mgon');
+  const g=$('#lwg');g.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)lightsTap(+b.dataset.w,b)});
+  const lv=MG.lv;MG.seq.forEach((v,i)=>setTimeout(()=>{if(MG.on!=='lights'||MG.lv!==lv)return;flash(v,420);SND.tone(392+v*55,.03,.35)},700+i*620));
+  setTimeout(()=>{if(MG.on!=='lights'||MG.lv!==lv)return;MG.busy=false;const G=$('#lwg');if(G)G.classList.remove('wait');const m=$('#lwm');if(m)m.textContent='換你了。'},700+n*620)}
+function flash(v,ms){const b=document.querySelector(`#lwg [data-w="${v}"]`);if(!b)return;b.classList.add('on');setTimeout(()=>b.classList.remove('on'),ms)}
+function lightsTap(v,b){if(MG.on!=='lights'||MG.busy)return;
+  if(v!==MG.seq[MG.inp]){MG.busy=true;b.classList.add('bad');SND.tone(196,.03,.4);return setTimeout(()=>lightsEnd(MG.lv),600)}
+  flash(v,220);SND.tone(392+v*55,.03,.25);
+  if(++MG.inp>=MG.seq.length){MG.busy=true;MG.lv++;const m=$('#lwm');if(m)m.textContent='對了。';setTimeout(()=>MG.lv>=3?lightsEnd(3):lightsRound(),700)}}
+function lightsEnd(k){MG.on=false;spend('gaze','blank',1,'你在窗邊記住了對面大樓亮燈的順序。');
+  result(['對面的燈',  '對面的燈','對面的燈','整棟樓的燈'][k],['第一輪就記混了。沒關係，對面那些人也不知道自己的燈被記著。你看著它們一扇一扇熄掉。','記住了三扇。第四扇亮起來的時候，你在想那戶人家這麼晚還在做什麼。','記到第二輪。最後那扇窗的人走到窗邊拉上窗簾，好像知道有人在看。','三輪全對。最後一扇亮完，對面整排的燈剛好一起熄了，像是在跟你說晚安。'][k])}
+
 /* ================= 序章：加班 → 通勤 → 一個人走回家 ================= */
 const PRO={
   renter:{off:'「明天一早要用，辛苦了！」訊息後面跟著一個笑臉。你回了「好」，抬頭才發現，整層樓只剩你這一排燈還亮著。',
@@ -1733,6 +1824,7 @@ const LS='cityGlimmer.album.v1';
 const load=()=>{try{const a=JSON.parse(localStorage.getItem(LS));return Array.isArray(a)?a:[]}catch(e){return[]}};
 const store=a=>{try{localStorage.setItem(LS,JSON.stringify(a));return true}catch(e){return false}};
 function pickBadge(){
+  if(S.npcFin)return'town';
   if(!S.log.length)return'sleep';
   const sc={};const add=(k,v)=>{if(k)sc[k]=(sc[k]||0)+v};
   S.log.forEach(l=>add(l.tag,l.w));add(S.evTag,1);if(S.diary.length)add('write',1.5);
@@ -1745,7 +1837,10 @@ function letter(){
   const fr=[...new Set(S.log.map(l=>l.frag).filter(Boolean))];
   P.push(...fr.slice(0,3));if(S.evFrag)P.push(S.evFrag);if(S.rain)P.push(FRAG.rain);
   if(S.diary.length){const d=S.diary.join('／');P.push(`你在日記裡寫下：「${trunc(d,80)}」`+echo(d))}
+  if(S.npcFin)P.push('【街坊】'+NPCFIN[S.npcFin]);
+  if(S.watered&&plantLoad().n>=PLANT_T.length)P.push('窗台的小盆栽開花了。');
   if(S.fin)P.push('【這一週】'+S.fin);
+  if(S.fin){const o=npcLoad();if(Object.keys(NPC).every(k=>(o[k]||0)>=NPC[k].c.length))P.push('這一週，街上有三個人記得你的臉。下次經過，他們會先跟你打招呼。')}
   P.push(`現在是 ${hh()}:00，城市的燈一盞一盞熄了，你也可以把今天放下。晚安，明天的事，明天再說。`);
   return P;
 }
@@ -1779,7 +1874,7 @@ cardOv.addEventListener('click',ev=>{const c=ev.target.closest('[data-c]')?.data
 function openAlbum(){
   const a=load(),got=new Set(a.map(x=>x.badge));
   albOv.innerHTML=`<div class="wrap"><div class="ahead"><h2>記憶相簿</h2><button class="btn" data-a="close" type="button">關閉</button></div>
-   <p class="meta">已收集 ${got.size} / ${Object.keys(BADGES).length} 枚心靈徽章・${a.length} 張晚安明信片</p>
+   <p class="meta">已收集 ${got.size} / ${Object.keys(BADGES).length} 枚心靈徽章・${a.length} 張晚安明信片<br>街坊：${npcLine()}・窗台盆栽：${Math.min(PLANT_T.length,plantLoad().n||0)} / ${PLANT_T.length}</p>
    <div class="badges">${Object.entries(BADGES).map(([k,b])=>`<div class="bd ${got.has(k)?'':'off'}" style="--c:${b.c}"><i>${b.g}</i>${got.has(k)?esc(b.n):'尚未遇見'}</div>`).join('')}</div>
    ${a.length?`<div class="grid">${a.map((e,i)=>`<button class="ent" data-a="${i}" type="button">${e.img?`<img src="${esc(e.img)}" alt="">`:'<div class="noimg"></div>'}<b>《${esc((BADGES[e.badge]||BADGES.care).n)}》</b><span>${esc(e.date)} · ${esc((ID[e.id]||ID.renter).name)}</span></button>`).join('')}</div>`
    :'<div class="empty">相簿還是空的。<br>度過第一個夜晚之後，晚安明信片會收在這裡。</div>'}</div>`;
