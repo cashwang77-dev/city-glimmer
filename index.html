@@ -692,7 +692,7 @@ function weekTone(ph){const c={};if(!ph.some(Boolean))return 'blank';ph.forEach(
 /* ================= 狀態 ================= */
 const S={id:null,st:0,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20,scene:'title',fade:0,fadeT:0,ptime:'18:42'};
 const hh=()=>20+(4-S.ap);
-function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},planeDone:false,wallDone:false,hubDone:{},hubX:null,scene:'room',fadeT:0,npcDone:{},npcFin:null,watered:false,breathed:false,cried:false,crashed:false,pk:0,pings:0,pingU:[],atIdle:false,blow:null,mess:[],glims:genGlims(dd),sglims:null,gc:0,tidy:false,newDeco:[]});MG.on=false;Object.assign(PW,{x:88,tg:null,act:null,dir:1,near:null,jy:0,vy:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
+function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},planeDone:false,wallDone:false,hubDone:{},hubX:null,scene:'room',fadeT:0,npcDone:{},npcFin:null,watered:false,breathed:false,cried:false,crashed:false,pk:0,pings:0,pingU:[],atIdle:false,blow:null,mess:[],mailDone:false,glims:genGlims(dd),sglims:null,gc:0,tidy:false,newDeco:[]});MG.on=false;Object.assign(PW,{x:88,tg:null,act:null,dir:1,near:null,jy:0,vy:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
   const C=D(),pv=progOf(id).ph[S.day-2],re=S.day>1&&C.re&&C.re[pv]?C.re[pv]+'\n\n':'';if(S.day>1&&!C.ev)S.evDone=true;
   blowIn(()=>{show(`第${S.day}夜・${DAYS[S.day-1]}《${C.t}》`,(S.day>1?re+C.intro:ID[id].intro)+'\n\n房間裡有幾樣東西正微微發著光。走過去看看，先做什麼都可以。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);walkHint()});}
 function walkHint(){try{if(localStorage.getItem('cityGlimmer.walk2'))return;localStorage.setItem('cityGlimmer.walk2','1')}catch(e){}
@@ -1050,7 +1050,7 @@ const BLD=[],STARS=[],RAIN=[],DUST=[];
   for(let i=0;i<40;i++)RAIN.push({x:100+rng()*72,y:15+rng()*57,v:.06+rng()*.04});
   for(let i=0;i<40;i++)DUST.push({x:rng()*250,y:65+rng()*105,v:.001+rng()*.0025,p:rng()*6})})();
 function bedBox(){const v=VIS[S.id||'renter'];return v.bed===1?{x:770,w:210}:{x:690,w:290}}
-const HS=[{k:'desk',l:'書桌・筆電',w:34,p:()=>[136,470]},{k:'kitchen',l:'廚房・餐桌',w:58,p:()=>[235,292]},{k:'phone',l:'沙發・手機',w:108,p:()=>[480,560]},{k:'window',l:'窗邊・收音機',w:142,p:()=>[520,178]},{k:'out',l:'玄關・出門走走',w:88,p:()=>[356,86]},{k:'daily',get l(){return DAILY[(S.day||1)-1].l},w:125,p:()=>[500,690]},{k:'bed',l:'床鋪',get w(){const b=bedBox();return Math.round((b.x+b.w/2)/4)},p:()=>{const b=bedBox();return[b.x+b.w/2,470]}}];
+const HS=[{k:'desk',l:'書桌・筆電',w:34,p:()=>[136,470]},{k:'kitchen',l:'廚房・餐桌',w:58,p:()=>[235,292]},{k:'phone',l:'沙發・手機',w:108,p:()=>[480,560]},{k:'window',l:'窗邊・收音機',w:142,p:()=>[520,178]},{k:'out',l:'玄關・出門走走',w:88,p:()=>[356,86]},{k:'daily',get l(){return DAILY[(S.day||1)-1].l},w:125,p:()=>[500,690]},{k:'mail',l:'門縫的信',w:74,p:()=>[296,664]},{k:'bed',l:'床鋪',get w(){const b=bedBox();return Math.round((b.x+b.w/2)/4)},p:()=>{const b=bedBox();return[b.x+b.w/2,470]}}];
 /* ---- 自己走：方向鍵／A D 移動，E 互動；點地板走過去，點發光處走過去並互動 ---- */
 const KEY={l:0,r:0},FLOOR=171,PW={x:88,tg:null,act:null,dir:1,mv:false,lf:-1,near:null};
 function jump(o){if(!o.jy&&!o.vy){o.vy=.11;SND.step()}}
@@ -1061,7 +1061,7 @@ function stepWalk(o,dt,lo,hi,sp=.06){const v=KEY.r-KEY.l;o.mv=false;
   o.x=Math.max(lo,Math.min(hi,o.x))}
 const roomOn=()=>S.scene==='room'&&S.id&&!S.ended;
 const hubOn=()=>S.scene==='street'&&S.out&&S.out.hub;
-function spots(){return hubOn()?HUB.filter(h=>!h.on||h.on()):HS.filter(h=>!(h.k==='daily'&&S.dailyDone))}
+function spots(){return hubOn()?HUB.filter(h=>!h.on||h.on()):HS.filter(h=>!hsHide(h))}
 function nearSpot(){const x=hubOn()?ST.x:PW.x;let b=null,bd=hubOn()?16:9;for(const h of spots()){const d=Math.abs(h.w-x);if(d<bd){bd=d;b=h}}return b}
 function walkTo(k){const h=spots().find(q=>q.k===k);if(!h)return;const n=nearSpot();
   if(n&&n.k===k)return interact();sub('先走到「'+h.l+'」旁邊（'+(matchMedia('(hover:none)').matches?'按住 ◀ ▶':'← → 或 A D')+'）。')}
@@ -1157,7 +1157,7 @@ function drawRoom(t){
 function sceneRoom(t,dt){
   S.night+=(((hh()-20)/4)-S.night)*.02;S.clk+=(hh()-S.clk)*.03;
   for(const d of RAIN){d.y+=d.v*dt;d.x-=d.v*dt*.2;if(d.y>72){d.y=15+Math.random()*6;d.x=100+Math.random()*70}}
-  drawRoom(t);drawMess(t);
+  drawRoom(t);drawMess(t);drawMail(t);
   if(roomOn()){if(!document.body.classList.contains('typing'))stepWalk(PW,dt,12,240,.06*(S.st>=80?.7:S.st>=55?.85:1));markNear();
     const f=PW.mv?Math.floor(PW.x/3)%4:1;if(PW.mv&&f!==PW.lf&&(f===0||f===2))SND.step();PW.lf=f;
     ell(PW.x,FLOOR,10-Math.min(5,(PW.jy||0)/2),2,'rgba(10,6,16,.32)');ctx.save();ctx.translate(Math.round(PW.x),FLOOR-Math.round(PW.jy||0));ctx.scale(2,2);person(0,0,{...me(),bag:0,walk:PW.mv&&!PW.jy,f,dir:PW.dir});ctx.restore()}
@@ -1169,7 +1169,7 @@ function sceneRoom(t,dt){
     const near=Math.max(0,1-Math.hypot(p.x-49,p.y-114)/105),a=(.12+.65*near)*(.5+.5*Math.sin(t*.002+p.p));if(a>.12)R(p.x,p.y,1,1,`rgba(255,214,168,${a.toFixed(2)})`)}
   if(S.id&&S.st>=55)R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,`rgba(40,14,34,${((S.st-50)/50*.18).toFixed(3)})`);
   ctx.save();ctx.translate(0,7);drawDaily(t);ctx.restore();darkRoom(t);roomGlims(t);
-  if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&S.ap<=0)continue;if(h.k==='daily'&&S.dailyDone)continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
+  if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&h.k!=='mail'&&S.ap<=0)continue;if(hsHide(h))continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
 }
 
 /* ================= 共用：畫面字幕、同事對話泡泡、多邊形、半身像 ================= */
@@ -1801,7 +1801,7 @@ function layout(){
 }
 function buildHS(){const L2=hubOn()?HUB:HS;PW.near=null;hsBox.innerHTML=L2.map((h,i)=>`<button class="hs" type="button" data-k="${h.k}" aria-label="${h.l}"><span class="dot"></span><span class="lb">${h.l}</span></button>`).join('');placeHS();}
 function placeHS(){const hub=hubOn();document.body.classList.toggle('walk',!!(hub||S.scene==='room'));hsBox.style.display=S.scene==='room'||hub?'':'none';if(hub)return posHub();
-  hsBox.querySelectorAll('.hs').forEach(b=>{const h=HS.find(q=>q.k===b.dataset.k);if(!h)return;const [x,y]=h.p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&h.k!=='bed');b.style.display=h.k==='daily'&&S.dailyDone?'none':''})}
+  hsBox.querySelectorAll('.hs').forEach(b=>{const h=HS.find(q=>q.k===b.dataset.k);if(!h)return;const [x,y]=h.p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&h.k!=='bed'&&h.k!=='mail');b.style.display=hsHide(h)?'none':''})}
 function posHub(){hsBox.querySelectorAll('.hs').forEach(b=>{const h=HUB.find(q=>q.k===b.dataset.k);if(!h)return;const sx=h.w-ST.cam,vis=(!h.on||h.on())&&sx>V.x0-10&&sx<V.x1+10;
   b.style.display=vis?'':'none';if(!vis)return;b.style.left=(L.ox+sx*4*L.s)+'px';b.style.top=(L.oy+h.y*4*L.s)+'px';b.classList.toggle('done',!!S.hubDone[h.k]);b.disabled=S.ap<=0&&!h.free&&h.k!=='home'})}
 hsBox.addEventListener('click',e=>{const b=e.target.closest('.hs');if(b){SND.blip();walkTo(b.dataset.k)}});
@@ -1851,6 +1851,7 @@ function result(title,text){
 function go(k){
   if(!S.id||S.ended)return;
   if(k==='bed')return bed();
+  if(k==='mail')return mail();
   if(S.ap<=0)return idle();
   if(evReady())return event();
   ({desk,kitchen,phone,window:win,out:goOut,daily:dailyEv})[k]();
@@ -1945,8 +1946,52 @@ function wallSay(){let md='tired';const mm=()=>`<div class="chips" style="margin
     {l:'匿名分享',cls:'pri',fn:async(b)=>{const v=$('#sIn').value.trim();if(v.length<2)return $('#sInM').textContent='再多寫幾個字吧。';b.disabled=true;
       try{await WALL.post(v,md,S.id);S.log.push({kind:'share',tag:'honest',w:1,frag:'你把今晚的心情說給了城市裡的陌生人聽。'});SND.tone(660,.04,1.2);show('分享出去了','你的心情已經掛上心情牆。回到主畫面時，可以看看有沒有人替你打氣。',[{l:'回到房間',cls:'pri',fn:()=>idle()}])}
       catch(e){b.disabled=false;$('#sInM').textContent=e.message}}},
-    {l:'先不要',cls:'ghost',fn:()=>idle()}],mm()+inBox('sIn','今晚想說的一句話',80));
+    {l:'先不要',cls:'ghost',fn:()=>S.ap<=0?bed():idle()}],mm()+inBox('sIn','今晚想說的一句話',80));
   panel.querySelector('.chips').addEventListener('click',e=>{const c=e.target.closest('[data-wm]');if(!c)return;md=c.dataset.wm;panel.querySelectorAll('[data-wm]').forEach(x=>x.classList.toggle('on',x===c))})}
+/* ================= 門縫的信：每晚一封陌生人的心事，回信之後隔天會有回音 ================= */
+const MAILK='cityGlimmer.mail.v1';
+const hsHide=h=>(h.k==='daily'&&S.dailyDone)||(h.k==='mail'&&S.mailDone);
+function mailLoad(){try{return JSON.parse(localStorage.getItem(MAILK))||{}}catch(e){return{}}}
+function mailSave(o){try{localStorage.setItem(MAILK,JSON.stringify(o))}catch(e){}}
+const LOCAL_MAIL=['今天在公司廁所哭了五分鐘，出來補了妝，繼續開會。不知道有沒有人看出來。','搬來台北第三年，週末還是約不到人。不是沒有朋友，是大家都好忙。','我媽住院了，我每天下班先去醫院再回家。今天她問我有沒有吃飯，我說有。其實沒有。','面試又沒上，第十二家了。我開始懷疑是不是我哪裡有問題。','今天終於跟主管說了「不行」。說完腿一直抖，可是他好像也沒怎樣。','室友搬走了，房間突然好安靜。原來我那麼習慣隔壁有人在講電話。','加班到十一點，走出公司看到月亮很圓，拍了一張，不知道要傳給誰。','小孩今天說「媽媽你不要再看手機了」。我放下手機，然後不知道要跟她說什麼。','分手兩個月了，買飲料的時候還是會想點兩杯。','今天什麼事都沒發生，可是就是很累。這樣也可以累嗎？','爸爸傳了一張他自己煮的晚餐照片，什麼字都沒打。我看了很久。','明天要去辭職。信寫好了，放在包包裡，已經放了兩個禮拜。'];
+const LOCAL_THX=['門縫裡多了一張便利貼：「收到了。謝謝你，我昨天睡得比較好。」','門縫裡多了一張便利貼，只畫了一個笑臉，旁邊寫「謝謝」。','門縫裡有一張折得很小的紙：「沒想到真的有人回。今天好一點了。」','信封裡夾著一片乾掉的桂花，紙條上寫：「給昨天回信的人。」'];
+const mCh=x=>WALL.score(x)-(x.re||[]).length*2;
+const STICK={hug:['♡','抱抱'],brave:['☕','辛苦了'],rest:['☾','早點睡'],same:['✋','我也是']};
+function drawMail(t){if(!S.id||S.mailDone||S.ended)return;const y=FLOOR-1,a=.25+.15*Math.sin(t*.004);light(74,y-3,12,'#ffe2b0',a);
+  box(69,y-6,10,6,'#f4ecd8');ln(69,y-6,74,y-3,'#c8b8a0');ln(78,y-6,74,y-3,'#c8b8a0');R(76,y-5,2,2,'#e06a5a');R(69,y,10,1,'rgba(0,0,0,.3)')}
+async function mail(){if(S.mailDone)return;S.mailDone=true;placeHS();SND.tone(880,.03,.3);show('門縫的信','門縫底下塞進來一個信封。你蹲下來撿……',[]);
+  const O=mailLoad(),parts=[];let all=null;try{all=(await WALL.call('/moods')).moods||[]}catch(e){}
+  try{const M=WALL.me();if(all&&M.m.length){const j=await WALL.call('/mine?m='+M.m.slice(-20).join(','));O.seen=O.seen||{};let nc=0,nr=0;
+    for(const x of j.m||[]){const o=O.seen[x.id]||{c:0,n:0};nc+=Math.max(0,x.c-o.c);nr+=Math.max(0,x.n-o.n);O.seen[x.id]={c:x.c,n:x.n}}
+    if(nc||nr){const rs=all.filter(m=>M.m.includes(m.id)).flatMap(m=>m.re||[]).slice(-2);
+      parts.push(`你寫在心情牆的話有人回了：${nc?nc+' 個打氣':''}${nc&&nr?'、':''}${nr?nr+' 句話':''}。`+(rs.length?'\n'+rs.map(r=>`「${r.text}」`).join('\n'):''));glimAdd(1)}}}catch(e){}
+  if(O.rto){const pm=all&&O.rto.id?all.find(m=>m.id===O.rto.id):null;
+    if(pm){const more=Math.max(0,mCh(pm)-O.rto.s)+Math.max(0,(pm.re||[]).filter(r=>r.text!==O.rto.tx).length-(O.rto.r||0));parts.push(more>0?`昨晚你回信的那個人，後來又收到 ${more} 個人的回應。不只你一個人在。`:'昨晚你回的那封信，你的話還掛在對方的心事底下。')}
+    else if(!O.rto.id)parts.push(pick(LOCAL_THX));O.rto=null}
+  let m=null;if(all){const M=WALL.me(),got=O.got||[],pool=all.filter(x=>!M.m.includes(x.id)&&!got.includes(x.id));
+    if(pool.length){const sc=x=>WALL.score(x),mn=Math.min(...pool.map(sc));m=pick(pool.filter(x=>sc(x)<=mn+1))}}
+  if(m){O.got=(O.got||[]).concat(m.id).slice(-150)}else{const u=O.lu||[],idx=LOCAL_MAIL.map((_,i)=>i).filter(i=>!u.includes(i)),i=pick(idx.length?idx:LOCAL_MAIL.map((_,i)=>i));O.lu=(idx.length?u:[]).concat(i);m={id:0,text:LOCAL_MAIL[i],local:1}}
+  mailSave(O);S.mailM=m;
+  const who=m.local?'城市裡某扇窗後面的人':'一位'+WALL.who(m),echo=parts.length?`<div class="txt" style="margin-top:10px;padding:6px 12px;border-left:3px solid #ffe2b0;font-size:15px;line-height:1.7">✉ ${esc(parts.join('\n\n'))}</div>`:'';
+  show('門縫的信',`信封裡是${who}寫的：「${m.text}」`,[
+    {l:'寫一句回信',s:'不花精力・陪人說話也會讓自己好一點',fn:()=>mailWrite(m)},
+    ...Object.entries(STICK).map(([k,[ic,l]])=>({l:ic+' '+l,chip:true,fn:()=>mailStick(m,k)})),
+    {l:'把信收好，先不回',cls:'ghost',fn:()=>{S.log.push({kind:'mail',tag:'blank',w:1,frag:'門縫塞進一封陌生人的信，你把它收在抽屜裡。'});idle()}}],
+    echo+`<div class="meta">${m.local?'這封信來自離線的信箱':'這是另一位玩家真實寫下的心事'}・下面的貼紙也可以直接貼上回送</div>`);S.vis={k:'letter',t0:performance.now()}}
+function mailDone(m,tx,frag,big){const need=S.blow&&(S.blow.n==='talk'||S.blow.n==='expr'),v=-stAdd(big?(need?-14:-8):(need?-8:-5));S.log.push({kind:'mail',tag:'honest',w:1,frag});
+  const O=mailLoad();O.rto={id:m.id||0,s:(m.local?0:mCh(m))+(tx?0:1),tx:tx||'',r:(m.re||[]).length};O.n=(O.n||0)+1;mailSave(O);glimAdd(big?2:1);
+  SND.tone(784,.03,.6);setTimeout(()=>SND.tone(988,.03,.8),140);
+  show('回信寄出了',(m.local?'你把回信摺好，從門縫塞回去。明天醒來，它會被拿走。':'你的回應送出去了。對方下次打開遊戲就會看到。')+(v?`（壓力 −${v}）`:''),[{l:'也寫一封自己的心事',s:'不花精力・匿名寄給城市',fn:()=>wallSay()},{l:'回到房間',cls:'pri',fn:()=>idle()}],`<div class="meta">你已經回了 ${O.n} 封陌生人的信${need?'・今天剛好需要說說話，所以特別有用':''}</div>`)}
+function mailStick(m,k){if(!m.local)WALL.cheer(m.id,k);mailDone(m,'',`你在一封陌生人的信上貼了「${STICK[k][1]}」，寄了回去。`,false)}
+function mailWrite(m){show('回信',`「${trunc(m.text,40)}」\n\n想對這個人說什麼？一句就好。`,[
+  {l:'寄出',cls:'pri',fn:async b=>{const v=$('#mIn').value.trim();if(v.length<2)return $('#mInM').textContent='再多寫幾個字吧。';b.disabled=true;
+    if(!m.local){try{await WALL.call('/reply',{id:m.id,text:v})}catch(e){b.disabled=false;return $('#mInM').textContent=e.message}}
+    mailDone(m,v,`你回了一封陌生人的信：「${trunc(v,24)}」`,true)}},
+  {l:'還是貼張貼紙就好',cls:'ghost',fn:()=>mail.back(m)}],
+  [['不用急，慢慢來。','我也有過這種時候。','今天先這樣就很好了。'].map(t=>`<button type="button" class="chip" data-q="${t}">${t}</button>`).join('').replace(/^/,'<div class="chips" style="margin-top:8px">')+'</div>',inBox('mIn','例如：辛苦了，先睡吧。',40)].join(''));
+  panel.querySelector('[data-q]')?.parentElement.addEventListener('click',e=>{const c=e.target.closest('[data-q]');if(c){$('#mIn').value=c.dataset.q;SND.blip()}})}
+mail.back=m=>show('門縫的信',`「${m.text}」`,[...Object.entries(STICK).map(([k,[ic,l]])=>({l:ic+' '+l,chip:true,fn:()=>mailStick(m,k)})),{l:'把信收好，先不回',cls:'ghost',fn:()=>idle()}]);
+
 function event(){
   const E=S.day>1&&D().ev?D().ev:ID[S.id].ev;S.evDone=true;
   show(E.t,E.x,E.a.map(([l,r,tag])=>({l,fn:()=>{S.evTag=tag;S.evFrag=`${E.t}的那一刻，`+({care:'你先把自己照顧好了',boundary:'你替自己守住了一點空間',honest:'你願意把心裡的話說出口',blank:'你允許自己先放下'})[tag]+'。';
@@ -1954,7 +1999,7 @@ function event(){
 }
 function bed(){
   const extra=BID()==='couple'?'另一側的枕頭還是平的，但床單很軟。':BID()==='family'?'客廳的燈關掉之前，你最後看了一眼散落的積木。':BID()==='migrant'?'行李箱靜靜立在床邊，輪子上還有上次搬家時的灰。':BID()==='rookie'?'床邊還堆著兩個沒拆完的搬家紙箱，但被子是新的，曬過太陽的味道。':'單人床剛好裝得下一個累了一天的你。';
-  show('床鋪',extra+(S.ap>0?`\n\n還剩 ${S.ap} 點精力。提早結束今晚也完全沒關係。`:''),[{l:'躺下，結束今晚',cls:'pri',fn:()=>sleep()},...(S.breathed||!S.blow?[]:[{l:'躺著，跟著呼吸三輪',s:'不花精力・每晚一次',fn:()=>breathe()}]),...(S.ap>0?[{l:'再待一會兒',cls:'ghost',fn:()=>idle()}]:[])]);
+  show('床鋪',extra+(S.ap>0?`\n\n還剩 ${S.ap} 點精力。提早結束今晚也完全沒關係。`:''),[{l:'躺下，結束今晚',cls:'pri',fn:()=>sleep()},...(S.breathed||!S.blow?[]:[{l:'躺著，跟著呼吸三輪',s:'不花精力・每晚一次',fn:()=>breathe()}]),...(S.log.some(l=>l.kind==='share')?[]:[{l:'睡前寫一句心情，寄給城市',s:'不花精力・明晚門縫可能會有回音',fn:()=>wallSay()}]),...(S.ap>0?[{l:'再待一會兒',cls:'ghost',fn:()=>idle()}]:[])]);
 }
 function sleep(){if(S.st>=100&&!S.crashed&&S.blow)return crash();if(!S.evDone&&(S.log.length>=1||S.day>1)){S.toEnd=true;return event()}end()}
 
