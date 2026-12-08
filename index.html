@@ -745,7 +745,7 @@ const needOf=(k,t)=>{const n=[];if(t==='care'||k==='food')n.push('body');if(t===
 function hudSt(){const e=$('#stp');if(!e)return;const v=S.st||0,i=e.querySelector('i');i.style.width=v+'%';i.style.background=v>=80?'#ff6b78':v>=55?'#ffb36b':v>=30?'#e8d27a':'#8fd0a0';e.classList.toggle('hi',v>=80);e.setAttribute('aria-label',`壓力 ${Math.round(v)}，點開排解方式`)}
 function stAdd(v){const o=S.st;S.st=Math.max(0,Math.min(100,S.st+v));S.pk=Math.max(S.pk||0,S.st);const d=Math.round(S.st-o);if(d){const e=$('#stp');e.dataset.d=(d>0?'+':'')+d;e.classList.remove('pop','up','dn');void e.offsetWidth;e.classList.add('pop',d>0?'up':'dn');if(d>0)SND.tone(98,.06,.5)}hudSt();return d}
 function relieve(k,t){if(k==='work'){stAdd(8);sub('工作推進了一點，肩膀卻更緊了。');return}if(t==='suppress'){stAdd(-3);return}
-  const m=S.blow&&needOf(k,t).includes(S.blow.n),d=-stAdd(m?-16:-8);if(m&&d)sub(`這個有用。壓力 −${d}`)}
+  const m=S.blow&&needOf(k,t).includes(S.blow.n),d=-stAdd(m?-14:-6);if(m&&d)sub(`這個有用。壓力 −${d}`)}
 function pickBlow(){const p=progOf(S.id);p.bw=p.bw||[];let i=p.bw[S.day-1];
   if(i==null||!BLOWS[i]){const b=BID(),all=BLOWS.map((_,j)=>j).filter(j=>(!BLOWS[j][3]||BLOWS[j][3].includes(b))&&!p.bw.includes(j)),fresh=all.filter(j=>!(p.lw||[]).includes(j)),pool=fresh.length?fresh:all,own=pool.filter(j=>BLOWS[j][3]);
     const from=(S.day===2||S.day===4)&&own.length?own:pool;i=from[Math.floor(Math.random()*from.length)];p.bw[S.day-1]=i;saveProg(S.id,p)}
@@ -836,18 +836,18 @@ function drawVis(t){const v=S.vis;if(!v.snd){v.snd=1;SND.tone(330,.04,.25);setTi
   ctx.save();ctx.beginPath();ctx.rect(53,32,144,90);ctx.clip();ctx.translate(53,32);f(a,t,v);ctx.globalCompositeOperation='multiply';R(0,0,144,90,'#a99cb4');ctx.restore();
   R(62,24,24,8,'rgba(240,200,150,.78)');R(164,24,24,8,'rgba(170,205,228,.78)');
   ctx.restore()}
-function blowIn(next){const p=progOf(S.id);S.st=S.day>1?Math.round((p.st||0)*.7):0;S.blow=pickBlow();hudSt();
-  const B=S.blow,v=Math.min(95,S.st+20+7*S.day+Math.floor(Math.random()*5))-S.st,carry=S.st;
+function blowIn(next){const p=progOf(S.id);S.st=S.day>1?Math.round((p.st||0)*.8):0;S.blow=pickBlow();const q=progOf(S.id),pend=S.day>1&&q.pd?q.pd:null;if(q.pd){q.pd=null;saveProg(S.id,q)}S.pend=null;hudSt();
+  const B=S.blow,v=Math.min(95,S.st+22+8*S.day+Math.floor(Math.random()*5)+(pend?6:0))-S.st,carry=S.st;
   show(`今天・${B.t}`,B.x,[{l:'把包包放下',cls:'pri',fn:()=>{stAdd(v);SND.tone(82,.08,1);
     if(S.st>=65){S.ap=3;hud()}next();
     let hint='';try{if(!localStorage.getItem('cityGlimmer.st1')){localStorage.setItem('cityGlimmer.st1','1');hint='上面的壓力條滿了，人就會撐不住。點它可以看排解的方法。'}}catch(e){}
     if(S.st>=65)hint='累到骨頭裡了，今晚只有 3 點精力。';if(hint)setTimeout(()=>sub(hint),1500)}}],
-    `<div class="meta">${carry?`昨天的壓力還剩 ${carry}・`:''}${NEEDS[B.n]}</div>`);S.vis={k:B.v,t0:performance.now()}}
-const pingDue=()=>S.blow&&!S.ended&&!S.crashed&&S.pings<(S.day>=3?2:1)&&S.log.length>=(S.pings?3:1);
+    `${pend?`<div class="meta">昨晚蓋起來的那則「${pend}」，今天又跳出來了。</div>`:''}<div class="meta">${carry?`昨天的壓力還剩 ${carry}・`:''}${NEEDS[B.n]}</div>`);S.vis={k:B.v,t0:performance.now()}}
+const pingDue=()=>S.blow&&!S.ended&&!S.crashed&&S.pings<(S.day>=5?3:S.day>=3?2:1)&&S.log.length>=[1,2,3][S.pings];
 function ping(){S.pings++;const pool=PINGS.map((_,i)=>i).filter(i=>!S.pingU.includes(i)),i=pool[Math.floor(Math.random()*pool.length)];S.pingU.push(i);const [f,x,n]=PINGS[i];
   SND.tone(1320,.03,.12);setTimeout(()=>SND.tone(1320,.03,.12),170);stAdd(n);
   show(`手機亮了・${f}`,x,[{l:'現在就回',s:'不花精力・壓力再 +5',fn:()=>{stAdd(5);result('回了','你打了又刪，刪了又打，最後回了一句「好的，收到」。送出之後，心臟還是跳得很快。')}},
-    {l:'把手機蓋在桌上，明天再說',cls:'ghost',s:'不花精力',fn:()=>result('明天再說','你把手機翻過去蓋著。它又亮了一次，你沒有去看。')}]);S.vis={k:'ping',t0:performance.now()}}
+    {l:'把手機蓋在桌上，明天再說',cls:'ghost',s:'不花精力・明天它還會在',fn:()=>{S.pend=f;result('明天再說','你把手機翻過去蓋著。它又亮了一次，你沒有去看。')}}]);S.vis={k:'ping',t0:performance.now()}}
 function crash(){S.crashed=true;S.evDone=true;stage.classList.add('shake');setTimeout(()=>stage.classList.remove('shake'),1100);SND.tone(70,.09,1.6);
   show('撐不住了','你本來只是想坐一下。眼淚先掉下來，然後是聲音。你蹲在地上，很久都站不起來。',[
     ['讓自己哭完','哭到頭很痛，眼睛腫得睜不開。哭完之後，胸口那塊石頭鬆了一點。',50],
@@ -860,7 +860,7 @@ function cope(){const v=Math.round(S.st);show('壓力 '+v,v>=80?'心跳很快，
   {l:'回到房間',cls:'ghost',fn:()=>idle()}],`<div class="meta">${S.blow?'今天：'+esc(S.blow.t)+'・'+NEEDS[S.blow.n]+'・對症的事會更有用':''}</div>`)}
 function breathe(){S.breathed=true;let k=0;const ph=[['吸氣',4000,1],['停住',2000,1],['慢慢吐氣',5000,.55]];
   show('呼吸','',[],'<div class="brc" id="brc"></div><p class="meta" id="brt" style="text-align:center">準備</p>');
-  const c=$('#brc'),t=$('#brt');const step=()=>{if(!c.isConnected)return;if(k>=9){stAdd(-12);return result('呼吸','三輪做完，手指不麻了，心跳慢下來一點。')}
+  const c=$('#brc'),t=$('#brt');const step=()=>{if(!c.isConnected)return;if(k>=9){stAdd(-10);return result('呼吸','三輪做完，手指不麻了，心跳慢下來一點。')}
     const [l,ms,sc]=ph[k%3];t.textContent=`${l}・第 ${Math.floor(k/3)+1} 輪`;c.style.transitionDuration=ms+'ms';c.style.transform=`scale(${sc})`;if(k%3===0)SND.tone(392,.02,ms/1000);k++;setTimeout(step,ms)};setTimeout(step,700)}
 setInterval(()=>{if(S.id&&!S.ended&&S.st>=80&&S.scene!=='title'&&!document.body.classList.contains('pro')){SND.tone(62,.08,.2);setTimeout(()=>SND.tone(52,.06,.25),200)}},1100);
 
@@ -2107,7 +2107,7 @@ function letter(){
 function snap(){try{const o=document.createElement('canvas');o.width=560;o.height=392;o.getContext('2d').drawImage(cv,L.ox*dpr,L.oy*dpr,1000*L.s*dpr,700*L.s*dpr,0,0,560,392);return o.toDataURL('image/jpeg',.72)}catch(e){return''}}
 function end(){if(S.ended||!S.id)return;
   S.ended=true;placeHS();
-  {const p=progOf(S.id);p.st=Math.round(S.st||0);if(S.day===1)p.sh=[];(p.sh=p.sh||[])[S.day-1]=[Math.round(S.pk||0),p.st,S.crashed?1:0];p.cr=(S.day===1?0:(p.cr||0))+(S.crashed?1:0);p.ph[S.day-1]=S.phTag;p.ev[S.day-1]=S.evTag;S.fin=S.day>=WEEK?(D().fin||{})[weekTone(p.ph)]:null;if(S.fin){p.done=true;p.day=WEEK}else p.day=S.day+1;saveProg(S.id,p);S.next=p}
+  {const p=progOf(S.id);p.st=Math.round(S.st||0);p.pd=S.pend||null;if(S.day===1)p.sh=[];(p.sh=p.sh||[])[S.day-1]=[Math.round(S.pk||0),p.st,S.crashed?1:0];p.cr=(S.day===1?0:(p.cr||0))+(S.crashed?1:0);p.ph[S.day-1]=S.phTag;p.ev[S.day-1]=S.evTag;S.fin=S.day>=WEEK?(D().fin||{})[weekTone(p.ph)]:null;if(S.fin){p.done=true;p.day=WEEK}else p.day=S.day+1;saveProg(S.id,p);S.next=p}
   const d=new Date(),pad=x=>String(x).padStart(2,'0');
   const e={k:Date.now(),id:S.id,date:`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`,time:hh()+':00',day:S.day,ch:D().t,badge:pickBadge(),letter:letter(),img:snap(),sc:S.fin?(progOf(S.id).sh||null):null};
   const a=load();a.unshift(e);let ok=store(a);
