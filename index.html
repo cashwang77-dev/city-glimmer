@@ -25,6 +25,7 @@ html,body{margin:0;height:100%;user-select:none;-webkit-user-select:none;-webkit
 button{font:inherit;color:inherit;cursor:pointer}
 #app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100dvh);display:grid;grid-template-columns:minmax(0,1fr) min(380px,34vw)}
 #stage{position:relative;overflow:hidden;touch-action:manipulation}
+#stage.glow{animation:glw 1.4s ease-out}@keyframes glw{0%{filter:brightness(1.35) saturate(1.2)}100%{filter:none}}
 input,textarea,[contenteditable]{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hs{position:absolute;inset:0}
@@ -691,7 +692,7 @@ function weekTone(ph){const c={};if(!ph.some(Boolean))return 'blank';ph.forEach(
 /* ================= 狀態 ================= */
 const S={id:null,st:0,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20,scene:'title',fade:0,fadeT:0,ptime:'18:42'};
 const hh=()=>20+(4-S.ap);
-function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},planeDone:false,wallDone:false,hubDone:{},hubX:null,scene:'room',fadeT:0,npcDone:{},npcFin:null,watered:false,breathed:false,cried:false,crashed:false,pk:0,pings:0,pingU:[],atIdle:false,blow:null});MG.on=false;Object.assign(PW,{x:88,tg:null,act:null,dir:1,near:null,jy:0,vy:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
+function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},planeDone:false,wallDone:false,hubDone:{},hubX:null,scene:'room',fadeT:0,npcDone:{},npcFin:null,watered:false,breathed:false,cried:false,crashed:false,pk:0,pings:0,pingU:[],atIdle:false,blow:null,mess:[],glims:genGlims(dd),sglims:null,gc:0,tidy:false,newDeco:[]});MG.on=false;Object.assign(PW,{x:88,tg:null,act:null,dir:1,near:null,jy:0,vy:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
   const C=D(),pv=progOf(id).ph[S.day-2],re=S.day>1&&C.re&&C.re[pv]?C.re[pv]+'\n\n':'';if(S.day>1&&!C.ev)S.evDone=true;
   blowIn(()=>{show(`第${S.day}夜・${DAYS[S.day-1]}《${C.t}》`,(S.day>1?re+C.intro:ID[id].intro)+'\n\n房間裡有幾樣東西正微微發著光。走過去看看，先做什麼都可以。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);walkHint()});}
 function walkHint(){try{if(localStorage.getItem('cityGlimmer.walk2'))return;localStorage.setItem('cityGlimmer.walk2','1')}catch(e){}
@@ -839,7 +840,7 @@ function drawVis(t){const v=S.vis;if(!v.snd){v.snd=1;SND.tone(330,.04,.25);setTi
   ctx.restore()}
 function blowIn(next){const p=progOf(S.id);S.st=S.day>1?Math.round((p.st||0)*.8):0;S.blow=pickBlow();const q=progOf(S.id),pend=S.day>1&&q.pd?q.pd:null;if(q.pd){q.pd=null;saveProg(S.id,q)}S.pend=null;hudSt();
   const B=S.blow,v=Math.min(95,S.st+22+8*S.day+Math.floor(Math.random()*5)+(pend?6:0))-S.st,carry=S.st;
-  show(`今天・${B.t}`,B.x,[{l:'把包包放下',cls:'pri',fn:()=>{stAdd(v);SND.tone(82,.08,1);
+  show(`今天・${B.t}`,B.x,[{l:'把包包放下',cls:'pri',fn:()=>{stAdd(v);SND.tone(82,.08,1);genMess();glimHint();
     if(S.st>=65){S.ap=3;hud()}next();
     let hint='';try{if(!localStorage.getItem('cityGlimmer.st1')){localStorage.setItem('cityGlimmer.st1','1');hint='上面的壓力條滿了，人就會撐不住。點它可以看排解的方法。'}}catch(e){}
     if(S.st>=65)hint='累到骨頭裡了，今晚只有 3 點精力。';if(hint)setTimeout(()=>sub(hint),1500)}}],
@@ -858,7 +859,7 @@ function crash(){S.crashed=true;S.evDone=true;stage.classList.add('shake');setTi
 function cope(){const v=Math.round(S.st);show('壓力 '+v,v>=80?'心跳很快，呼吸很淺，手指有點麻。':v>=55?'肩膀很硬，太陽穴一直在跳。':v>=30?'有點悶，但還撐得住。':'還好。今晚的身體是鬆的。',[
   ...(S.breathed?[]:[{l:'閉上眼，跟著呼吸三輪',s:'不花精力・每晚一次',fn:()=>breathe()}]),
   ...(v>=70&&S.ap>0&&!S.cried?[{l:'不忍了，大哭一場',s:'花費 1 精力',fn:()=>{S.cried=true;S.ap--;S.log.push({kind:'cry',tag:'honest',w:1,frag:'你讓自己好好哭了一場。'});hud();stAdd(-28);result('大哭一場','你哭到打嗝，衛生紙丟了一地。去洗了把臉，鏡子裡的人眼睛很紅，看起來輕了一點。')}}]:[]),
-  {l:'回到房間',cls:'ghost',fn:()=>idle()}],`<div class="meta">${S.blow?'今天：'+esc(S.blow.t)+'・'+NEEDS[S.blow.n]+'・對症的事會更有用':''}</div>`)}
+  {l:'回到房間',cls:'ghost',fn:()=>idle()}],`<div class="meta">${S.blow?'今天：'+esc(S.blow.t)+'・'+NEEDS[S.blow.n]+'・對症的事會更有用':''}</div><div class="meta">${messLeft()?`地上還有 ${messLeft()} 樣東西沒收・`:''}✦ 微光 ${glimN()}・房間小物 ${decoN()}/${DECO.length}</div>`)}
 function breathe(){S.breathed=true;let k=0;const ph=[['吸氣',4000,1],['停住',2000,1],['慢慢吐氣',5000,.55]];
   show('呼吸','',[],'<div class="brc" id="brc"></div><p class="meta" id="brt" style="text-align:center">準備</p>');
   const c=$('#brc'),t=$('#brt');const step=()=>{if(!c.isConnected)return;if(k>=9){stAdd(-10);return result('呼吸','三輪做完，手指不麻了，心跳慢下來一點。')}
@@ -1064,8 +1065,8 @@ function spots(){return hubOn()?HUB.filter(h=>!h.on||h.on()):HS.filter(h=>!(h.k=
 function nearSpot(){const x=hubOn()?ST.x:PW.x;let b=null,bd=hubOn()?16:9;for(const h of spots()){const d=Math.abs(h.w-x);if(d<bd){bd=d;b=h}}return b}
 function walkTo(k){const h=spots().find(q=>q.k===k);if(!h)return;const n=nearSpot();
   if(n&&n.k===k)return interact();sub('先走到「'+h.l+'」旁邊（'+(matchMedia('(hover:none)').matches?'按住 ◀ ▶':'← → 或 A D')+'）。')}
-function interact(){if(SW)return;const h=nearSpot();if(!h)return;SND.blip();hubOn()?stopAct(h):go(h.k)}
-function markNear(){const h=nearSpot(),k=h?h.k:null;if(k===PW.near)return;PW.near=k;pact.textContent=h?h.l:'E';pact.classList.toggle('off',!h);hsBox.querySelectorAll('.hs').forEach(b=>b.classList.toggle('near',b.dataset.k===k))}
+function interact(){if(SW)return;const h=nearSpot(),m=nearMess();if(m&&(!h||Math.abs(m.x-PW.x)<Math.abs(h.w-PW.x)))return pickMess(m);if(!h)return;SND.blip();hubOn()?stopAct(h):go(h.k)}
+function markNear(){const h=nearSpot(),m=nearMess();let k=h?h.k:null,lb=h?h.l:'E';if(m&&(!h||Math.abs(m.x-PW.x)<Math.abs(h.w-PW.x))){k='mess'+m.i;lb='撿起來'}if(k===PW.near)return;PW.near=k;pact.textContent=lb;pact.classList.toggle('off',!k);hsBox.querySelectorAll('.hs').forEach(b=>b.classList.toggle('near',b.dataset.k===k))}
 function dbgXY(X,Y){const r=stage.getBoundingClientRect();return[r.left+L.ox+X*4*L.s,r.top+L.oy+Y*4*L.s]}
 function dbg(){return{jy:PW.jy||0,px:Math.round(PW.x),sx:Math.round(ST.x),sc:S.scene,ap:S.ap,hub:!!hubOn(),near:PW.near,sw:SW&&SW.i,of:OF.ph,tr:TR.ph}}
 let SW=null;const walkOn=()=>roomOn()||hubOn()||!!SW;
@@ -1151,12 +1152,13 @@ function drawRoom(t){
   else{box(bx+10,111,bw-20,8,'#fbf3ec');box(bx-1,122,bw+3,16,v.bl);R(bx,125,bw+1,1,lt(v.bl,.2));R(bx-1,133,bw+3,1,dk(v.bl,.15))}
   if(id==='migrant'){box(177,135,12,20,'#c77b5a');R(180,132,6,3,'#7a4a3a');R(177,143,12,1,'#9a5a44');box(179,147,4,3,'#f1d38a')}
   if(id==='family'){box(74,161,6,6,'#e06a5a');box(80,163,5,5,'#f3c64a');box(76,157,5,5,'#6fa3d8');circ(165,162,3,'#7fc39a');box(160,165,2,2,'#e06a5a')}
+  drawDeco(t,nq);
 }
 function sceneRoom(t,dt){
   S.night+=(((hh()-20)/4)-S.night)*.02;S.clk+=(hh()-S.clk)*.03;
   for(const d of RAIN){d.y+=d.v*dt;d.x-=d.v*dt*.2;if(d.y>72){d.y=15+Math.random()*6;d.x=100+Math.random()*70}}
-  drawRoom(t);
-  if(roomOn()){if(!document.body.classList.contains('typing'))stepWalk(PW,dt,12,240);markNear();
+  drawRoom(t);drawMess(t);
+  if(roomOn()){if(!document.body.classList.contains('typing'))stepWalk(PW,dt,12,240,.06*(S.st>=80?.7:S.st>=55?.85:1));markNear();
     const f=PW.mv?Math.floor(PW.x/3)%4:1;if(PW.mv&&f!==PW.lf&&(f===0||f===2))SND.step();PW.lf=f;
     ell(PW.x,FLOOR,10-Math.min(5,(PW.jy||0)/2),2,'rgba(10,6,16,.32)');ctx.save();ctx.translate(Math.round(PW.x),FLOOR-Math.round(PW.jy||0));ctx.scale(2,2);person(0,0,{...me(),bag:0,walk:PW.mv&&!PW.jy,f,dir:PW.dir});ctx.restore()}
   const n=S.night;R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,`rgba(12,8,22,${(.06+n*.28).toFixed(3)})`);
@@ -1165,7 +1167,8 @@ function sceneRoom(t,dt){
   shaft(100,60,66,86,72,100,'#aab8ff',(SND.mode===1?.09:.14)*(.7+S.night*.4));motes(66,74,96,96,30,t,'215,225,255',.6,3);
   for(const p of DUST){p.y-=p.v*dt;p.x+=Math.sin(t*.0006+p.p)*.04;if(p.y<62){p.y=172;p.x=Math.random()*250}
     const near=Math.max(0,1-Math.hypot(p.x-49,p.y-114)/105),a=(.12+.65*near)*(.5+.5*Math.sin(t*.002+p.p));if(a>.12)R(p.x,p.y,1,1,`rgba(255,214,168,${a.toFixed(2)})`)}
-  ctx.save();ctx.translate(0,7);drawDaily(t);ctx.restore();darkRoom(t);
+  if(S.id&&S.st>=55)R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,`rgba(40,14,34,${((S.st-50)/50*.18).toFixed(3)})`);
+  ctx.save();ctx.translate(0,7);drawDaily(t);ctx.restore();darkRoom(t);roomGlims(t);
   if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&S.ap<=0)continue;if(h.k==='daily'&&S.dailyDone)continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
 }
 
@@ -1551,7 +1554,7 @@ function hub(x){fadeTo(()=>{S.scene='street';S.out={k:'walk',n:0,hub:1};S.hubX=n
   SND.amb('street');sub('');buildHS();hud();hubIdle()})}
 function hubIdle(){if(!hubOn())return;
   if(S.ap<=0)return show('街上・'+hh()+':00','累了。走回公寓門口吧。',[]);
-  show('街上・'+hh()+':00','往左往右都可以走，看到亮著的地方就停下來。',[]);}
+  show('街上・'+hh()+':00','往左往右都可以走，看到亮著的地方就停下來。路上也飄著幾點微光。',[]);}
 function hubBack(){return[{l:S.ap>0?'繼續走走':'走回家',cls:'pri',fn:()=>hubIdle()}]}
 function stopAct(h){if(!hubOn())return;
   if(h.k==='home')return home();
@@ -1755,7 +1758,7 @@ function sceneStreet(t,dt){
   let near=LAMPS[0];for(const lx of LAMPS)if(Math.abs(lx+8-ST.x)<Math.abs(near+8-ST.x))near=lx;
   const ddx=ST.x-(near+8),sl=Math.max(3,Math.min(28,Math.abs(ddx)*.4));R(ddx>0?px:px-sl,139,sl,1,'rgba(0,0,0,.42)');R(ddx>0?px:px-sl*.6,140,sl*.6,1,'rgba(0,0,0,.25)');
   if(ST.jy)ell(px,139,5,1,'rgba(0,0,0,.3)');person(px,139-Math.round(ST.jy||0),{walk:moving&&!ST.jy,f,dir:hb||SW?ST.dir:1,umb:rain?'#5a7aa8':0,shadow:0,...me()});
-  if(hb){markNear();posHub()}
+  if(hb){markNear();posHub();streetGlims(t,cam)}
   // 光：路燈光錐、店家燈光
   haze(96,30,'#7a6aa8',.07,t);cone(95-cam,143,84,96,28,'#b8ffe8',.05);cone(240-cam,143,44,56,26,'#ffb070',.06);
   for(const lx of LAMPS){const sx=lx-cam;if(sx<V.x0-50||sx>V.x1+50)continue;cone(sx+9,56,7,46,72,'#ffd9a0',.085);cone(sx+9,143,3,10,32,'#ffd9a0',rain?.16:.1);motes(sx+1,46,18,16,4,t,'255,232,196',.85,lx);light(sx+9,92,36,'#ffd9a0',.16,1.2);light(sx+9,136,22,'#ffd9a0',.32,.3)}
@@ -1986,6 +1989,62 @@ function npcAct(h){const N=NPC[h.k],st=npcLoad(),c=st[h.k]||0,C=N.c[c];S.hubDone
 }
 function npcLine(){const o=npcLoad();return Object.keys(NPC).map(k=>`${NPC[k].n} ${Math.min(o[k]||0,5)}/5`).join('・')}
 
+/* ================= 微光：房間和街上飄著的光點，走過去碰、高的要跳 ================= */
+const GK='cityGlimmer.glim.v1';
+function glimN(){try{return +(localStorage.getItem(GK)||0)}catch(e){return 0}}
+const DECO=[{n:4,l:'星星燈串'},{n:10,l:'牆上的小書架'},{n:17,l:'窗邊的風鈴'},{n:25,l:'拍立得照片牆'},{n:34,l:'沙發旁的落地燈'},{n:44,l:'睡在沙發上的貓'},{n:55,l:'床邊的小圓地毯'},{n:68,l:'天花板的星空'}];
+const decoN=()=>{const n=glimN();return DECO.filter(d=>n>=d.n).length};
+function genGlims(d){const sl=[22,48,74,100,128,152,176,200,226].sort(()=>Math.random()-.5),hi=(d||1)>=3?2:1;return sl.slice(0,3).map((x,i)=>({x,h:i<hi?1:0,p:Math.random()*6}))}
+function glimAdd(k,why){const o=glimN(),n=o+k;try{localStorage.setItem(GK,n)}catch(e){}S.gc=(S.gc||0)+k;
+  const nd=DECO.find(d=>o<d.n&&n>=d.n),pre=why?why+'。':'';
+  if(nd){S.newDeco.push(nd.l);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>SND.tone(f,.035,.5),i*120));sub(`${pre}✦ ${n}・房間多了一樣東西：${nd.l}`);if(S.scene==='room')stage.classList.add('glow'),setTimeout(()=>stage.classList.remove('glow'),1400)}
+  else{const nx=DECO.find(d=>d.n>n);sub(`${pre}✦ 微光 ${n}${nx?`・再 ${nx.n-n} 道，房間會多一樣東西`:''}`)}}
+function glimHit(g){g.got=performance.now();[1047,1319].forEach((f,i)=>setTimeout(()=>SND.tone(f,.03,.22),i*70));stAdd(-2);glimAdd(1)}
+function glimDraw(x,y,g,t,sc){const b=Math.sin(t*.003+g.p)*1.5,yy=Math.round(y+b),a=.55+.35*Math.sin(t*.006+g.p);
+  if(g.got){const k=(performance.now()-g.got)/500;if(k>1)return;ctx.globalAlpha=1-k;R(x-1,yy-k*10-1,3,3,'#fff6d0');light(x,yy-k*10,10*sc,'#ffe9a0',.5);ctx.globalAlpha=1;return}
+  const c=g.h?'#bfe8ff':'#ffe2a0';light(x,yy,(g.h?12:10)*sc,c,.45*a);R(x-1,yy-1,3,3,c);R(x,yy-3,1,7,'#fffbea');R(x-3,yy,7,1,'#fffbea');R(x,yy,1,1,'#ffffff');if(a>.75){R(x-2,yy-2,1,1,'rgba(255,255,255,.6)');R(x+2,yy+2,1,1,'rgba(255,255,255,.6)')}}
+function roomGlims(t){if(!S.id||S.ended||!S.glims)return;for(const g of S.glims){const y=g.h?FLOOR-52:FLOOR-24;
+  if(!g.got&&roomOn()&&Math.abs(g.x-PW.x)<6&&(!g.h||(PW.jy||0)>3))glimHit(g);glimDraw(g.x,y,g,t,1.4)}}
+function streetGlims(t,cam){if(!S.sglims){const hi=(S.day||1)>=2?3:2;S.sglims=[60,130,200,280,380,470,560,690].sort(()=>Math.random()-.5).slice(0,6).map((x,i)=>({x:x+Math.round(Math.random()*16-8),h:i<hi?1:0,p:Math.random()*6}))}
+  for(const g of S.sglims){const sx=g.x-cam;if(sx<V.x0-10||sx>V.x1+10)continue;
+    if(!g.got&&Math.abs(g.x-ST.x)<5&&(!g.h||(ST.jy||0)>3))glimHit(g);glimDraw(sx,g.h?139-30:139-13,g,t,1)}}
+function glimHint(){try{if(localStorage.getItem('cityGlimmer.glim1'))return;localStorage.setItem('cityGlimmer.glim1','1')}catch(e){return}
+  setTimeout(()=>sub('房間裡飄著幾點微光，走過去碰碰看。藍色的比較高，要跳起來才碰得到。'),5200)}
+
+/* ================= 壓力越大，地上越亂：走過去撿起來 ================= */
+const MESS={clothes:'把滑到地上的衣服撿起來，丟進洗衣籃。',box:'昨天的外送盒，湯已經乾了。壓扁，丟掉。',paper:'一張揉爛的便利貼，上面寫著「記得回信」。丟了。',can:'空罐子，晃一晃還有一點。倒掉，丟進回收。',sock:'一隻襪子。另一隻不知道去哪了。',bag:'早上出門前翻亂的包包。東西一樣一樣放回去。'};
+function genMess(){const n=S.st>=75?4:S.st>=50?3:2,ks=Object.keys(MESS).sort(()=>Math.random()-.5),ws=HS.map(h=>h.w);
+  const xs=[18,46,72,98,116,134,160,184,200,232].filter(x=>ws.every(w=>Math.abs(w-x)>9)).sort(()=>Math.random()-.5);
+  S.mess=xs.slice(0,n).map((x,i)=>({x,k:ks[i],i}))}
+const messLeft=()=>(S.mess||[]).filter(m=>!m.got).length;
+function nearMess(){if(!roomOn()||MG.on||!S.mess)return null;let b=null,bd=7;for(const m of S.mess){const d=Math.abs(m.x-PW.x);if(!m.got&&d<bd){bd=d;b=m}}return b}
+function pickMess(m){if(MG.on||S.ended)return;m.got=performance.now();PW.near=undefined;SND.tone(440,.03,.12);setTimeout(()=>SND.tone(587,.03,.15),90);
+  const d=-stAdd(-3);sub(MESS[m.k]+(d?` 壓力 −${d}`:''));
+  if(!messLeft()){S.tidy=true;setTimeout(()=>{stAdd(-4);glimAdd(1,'地上收乾淨了')},1600)}}
+function messIt(k,x,y){switch(k){
+  case'clothes':R(x-6,y-3,12,4,'#6a7aa0');R(x-4,y-5,7,2,'#7a8ab0');R(x+1,y-4,5,2,'#a06a7a');R(x-6,y,12,1,'rgba(0,0,0,.25)');break;
+  case'box':box(x-4,y-6,9,6,'#e8e0d0');R(x-4,y-6,9,1,'#c0b8a8');R(x-2,y-4,5,1,'#c84a3a');break;
+  case'paper':circ(x,y-2,2,'#f0e8c8');R(x-1,y-3,1,1,'#c8c0a0');R(x+1,y-1,1,1,'#c8c0a0');break;
+  case'can':R(x-2,y-6,4,6,'#c83a3a');R(x-2,y-6,4,1,'#d8d8e0');R(x-2,y-3,4,1,'#f0f0f0');break;
+  case'sock':R(x-3,y-2,5,2,'#e8e0f0');R(x+1,y-5,2,4,'#e8e0f0');R(x-3,y-1,2,1,'#b0a0c0');break;
+  case'bag':box(x-5,y-6,10,6,'#7a5a4a');R(x-3,y-8,6,2,'#5a3a2a');R(x+5,y-2,3,2,'#e8d8b0');R(x-8,y-1,3,1,'#9fb8d8');break}}
+function drawMess(t){if(!S.id||!S.mess)return;const n=nearMess();for(const m of S.mess){
+  if(m.got){const k=(performance.now()-m.got)/450;if(k<1){ctx.globalAlpha=1-k;messIt(m.k,m.x,FLOOR-k*12);ctx.globalAlpha=1}continue}
+  messIt(m.k,m.x,FLOOR);if(m===n){light(m.x,FLOOR-3,10,'#ffd9a8',.28+.1*Math.sin(t*.008));if(Math.floor(t/400)%2)R(m.x,FLOOR-12,1,2,'#fff0d0')}}}
+
+/* ================= 房間小物：微光收集到一定數量就會多一樣，跨週保留 ================= */
+const DSTAR=Array.from({length:34},(_,i)=>({x:(i*53+17)%240+5,y:(i*37+11)%92+4,p:i*1.7}));
+function drawDeco(t,nq){const k=decoN();if(!k||!S.id)return;
+  if(k>=1){let px=178,py=8;for(let x=178;x<=246;x+=2){const y=8+Math.round(5*Math.sin((x-178)/68*Math.PI));R(x,y,2,1,'#3a2a30');if(x%6===0){const c=['#ffd27a','#ff9ab0','#9fe3ff','#c8f0a0'][(x/6)%4],on=Math.sin(t*.003+x)>-.3;R(x,y+1,2,2,on?c:dk(c,.5));if(on)light(x+1,y+2,5,c,.35)}}}
+  if(k>=2){box(4,68,28,2,'#8a6a50');R(4,70,28,1,'rgba(0,0,0,.3)');const bc=['#c84a5a','#4a7ab0','#e0b050','#5a9a70','#8a6ab0','#d88a5a'];for(let i=0;i<6;i++)R(6+i*3,59+(i%3),2,9-(i%3),bc[i]);poly([[24,64],[30,64],[29,68],[25,68]],'#c8785a');R(26,61,1,3,'#6fa27c');R(25,61,3,1,'#7fb48a')}
+  if(k>=3){const sw=Math.round(Math.sin(t*.0018)*1.5);R(131,11,1,5,'#c8c8d0');box(129,16,5,4,'#9fd0e8');R(131+sw,20,1,6,'#e8d8a0');R(130+sw,26,3,4,'#ff9ab0')}
+  if(k>=4){ln(219,47,246,50,'#4a3a40');[['#f3c64a'],['#9fc0e8'],['#e7a6c8']].forEach(([c],i)=>{const fx=221+i*8,fy=48+i+(i%2);box(fx,fy,6,7,'#f4f0e6');R(fx+1,fy+1,4,4,c);R(fx+2,fy-1,1,2,'#c84a3a')})}
+  if(k>=5){R(163,111,1,54,'#3a3038');box(159,164,9,2,'#3a3038');poly([[158,103],[168,103],[171,111],[155,111]],'#f0d8a8');R(156,110,14,1,'#d8b880');light(163,114,44,'#ffcf8a',.2+.06*nq)}
+  if(k>=6){const b=Math.sin(t*.0025)>0?1:0;R(97,138-b,11,4+b,'#e0a060');R(96,139,2,3,'#e0a060');R(106,136,4,4,'#e0a060');R(106,135,1,1,'#e0a060');R(109,135,1,1,'#e0a060');R(100,138,1,3,'#b87840');R(103,138,1,3,'#b87840');R(107,138,1,1,'#3a2a24');R(95,141,4,1,'#e0a060')}
+  if(k>=7){ell(206,167,15,3,'#5a7a98');ell(206,167,11,2,'#8aaac8');ell(206,167,5,1,'#f0e0c0')}
+  if(k>=8)for(const d of DSTAR){if(d.x>98&&d.x<164&&d.y>12&&d.y<76)continue;const a=(.18+.4*nq)*(.5+.5*Math.sin(t*.0015+d.p));if(a>.15)R(d.x,d.y,1,1,`rgba(200,216,255,${a.toFixed(2)})`)}
+}
+
 /* ================= 窗台的小盆栽：一晚澆一次 ================= */
 const PLANT_T=['你把杯子裡剩的水倒進小盆子。土是乾的，水一下就不見了。上個房客留下的，不知道種了什麼。','土裡冒出一點綠。很小，要靠很近才看得到。','兩片葉子打開了，像一個人剛睡醒在伸懶腰。','長高了一截，開始往窗戶那邊歪，牠在找光。','葉子多到可以數了：七片。你數了兩次。','頂端鼓起一個小小的花苞，綠色的，包得很緊。','花開了。黃色的，一朵，小小的，對著窗外那些還亮著的窗。'];
 function plantLoad(){try{return JSON.parse(localStorage.getItem('cityGlimmer.plant.v1'))||{n:0}}catch(e){return{n:0}}}
@@ -2002,7 +2061,7 @@ function drawPlant(){if(!S.id)return;const n=Math.min(7,plantLoad().n||0);
 }
 
 /* ================= 小遊戲：煮泡麵（抓時機） ================= */
-const MG={on:false};window.__cg={S,MG,HUB,load:()=>load()};
+const MG={on:false};window.__cg={S,MG,HUB,PW,load:()=>load(),newNight,glimN,decoN,messLeft,hub,home};
 const NOODLE=[['倒熱水','綠色那一段就是內側的線，指針跑到那裡就停。'],['掀蓋子','麵泡得剛好軟的那一刻掀開。'],['打蛋','蛋黃要落在碗的正中間。']];
 function noodle(){Object.assign(MG,{on:'noodle',step:0,res:[]});noodleStep()}
 function noodleStep(){const st=MG.step,[t,x]=NOODLE[st],zw=[26,20,15][st],z0=10+Math.floor(Math.random()*(80-zw));Object.assign(MG,{z0,zw,pos:0,dir:1,sp:[.055,.075,.095][st]});
@@ -2097,6 +2156,8 @@ function letter(){
   P.push(...fr.slice(0,3));if(S.evFrag)P.push(S.evFrag);if(S.rain)P.push(FRAG.rain);
   if(S.diary.length){const d=S.diary.join('／');P.push(`你在日記裡寫下：「${trunc(d,80)}」`+echo(d))}
   if(S.npcFin)P.push('【街坊】'+NPCFIN[S.npcFin]);
+  if(S.tidy)P.push('你把地上的東西都收好了，房間看起來輕了一點。');
+  if(S.gc)P.push(`今晚你撿到 ${S.gc} 道微光。`+(S.newDeco.length?`房間多了${S.newDeco.join('、')}。`:''));
   if(S.watered&&plantLoad().n>=PLANT_T.length)P.push('窗台的小盆栽開花了。');
   if(S.blow&&!S.crashed)P.push(S.st<30?`今天「${S.blow.t}」的事，睡前已經放下大半了。`:S.st<60?`今天「${S.blow.t}」的事還壓在胸口，你有替自己卸下一點。`:`今天「${S.blow.t}」的事還很重。明天醒來它可能還在，先睡。`);
   if(S.fin)P.push('【這一週】'+S.fin);
