@@ -21,10 +21,11 @@
    LAYOUT: 寬螢幕左房間右面板；手機直立上房間、下方半透明面板，打字時房間自動縮小 */
 :root{color-scheme:dark;--bg:#1d1626;--ink:#f6ece6;--mute:#c4b5c8;--peach:#ffb48a;--mint:#9fe3d0;--panel:rgba(30,22,42,.86);--line:rgba(255,220,200,.16);--hand:"LXGW WenKai TC","Noto Sans TC",serif;--sans:"Noto Sans TC",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.7 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html,body{margin:0;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--bg);color:var(--ink);font:16px/1.7 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer}
 #app{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100dvh);display:grid;grid-template-columns:minmax(0,1fr) min(380px,34vw)}
 #stage{position:relative;overflow:hidden;touch-action:manipulation}
+input,textarea,[contenteditable]{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hs{position:absolute;inset:0}
 #sub{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);max-width:min(86%,640px);padding:8px 16px;border-radius:10px;background:rgba(10,8,20,.62);color:#fff6ea;font-size:clamp(14px,1.9vw,18px);line-height:1.6;letter-spacing:.06em;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;white-space:pre-line}
@@ -1806,7 +1807,7 @@ stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,texta
 const pad=$('#pad'),pact=$('#pact');
 pad.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();KEY[b.dataset.d]=1;try{b.setPointerCapture(e.pointerId)}catch(_){}}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>pad.addEventListener(n,e=>{const b=e.target.closest('[data-d]');if(b)KEY[b.dataset.d]=0}));
-pad.addEventListener('contextmenu',e=>e.preventDefault());
+['contextmenu','selectstart'].forEach(n=>document.addEventListener(n,e=>{if(!e.target.closest||!e.target.closest('input,textarea,[contenteditable]'))e.preventDefault()}));
 pact.addEventListener('click',()=>actKey());$('#pjump').addEventListener('click',()=>{if(roomOn())jump(PW);else if(hubOn()||SW)jump(ST)});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;const k=e.key,act=document.body.classList.contains('act');if(!act)return;
   if(walkOn()&&(k==='ArrowLeft'||k==='a'||k==='A')){KEY.l=1;e.preventDefault()}else if(walkOn()&&(k==='ArrowRight'||k==='d'||k==='D')){KEY.r=1;e.preventDefault()}
