@@ -145,6 +145,7 @@ label.meta{display:block}
 .pb{font-family:var(--hand);font-size:17px;line-height:2}
 .pb p{margin:0 0 6px}
 .pb .to{font-weight:700;font-size:19px;padding-right:96px}
+.wk{margin:14px 0 4px}.wkt{font-weight:700;margin:0 0 6px}.wkb{display:flex;gap:14px;align-items:flex-end;height:96px}.wkb div{display:flex;flex-direction:column;align-items:center;gap:4px}.wkb span{position:relative;width:22px;height:80px;background:rgba(0,0,0,.06)}.wkb i,.wkb b{position:absolute;left:0;right:0;bottom:0}.wkb i{background:#e8b4a8}.wkb i.cr{background:#e07070}.wkb b{left:5px;right:5px;background:#8a5a6a}.wkb small{font-size:12px;opacity:.7}.wkn{font-size:12px;opacity:.6;margin:4px 0 0}
 .pb .sig{text-align:right;color:#8a6670;margin-top:10px}
 .stamp{float:right;margin:0 0 8px 14px;width:84px;padding:8px 6px;text-align:center;background:#fff;outline:3px dashed var(--c);outline-offset:-6px;box-shadow:0 3px 10px rgba(60,30,40,.18);transform:rotate(3deg)}
 .stamp b{display:grid;place-items:center;width:52px;height:52px;margin:4px auto;border-radius:50%;background:var(--c);color:#fff;font-size:26px}
@@ -198,7 +199,7 @@ label.meta{display:block}
   .pb .to{padding-right:0}
   .pm{width:80px;height:80px;font-size:11px}
 }
-@media (prefers-reduced-motion:reduce){.hs .dot{animation:none}.idc{transition:none}}
+@media (prefers-reduced-motion:reduce){.hs .dot{animation:none}#stage.shake{animation:none}.idc{transition:none}}
 </style>
 </head>
 <body>
@@ -689,7 +690,7 @@ function weekTone(ph){const c={};if(!ph.some(Boolean))return 'blank';ph.forEach(
 /* ================= 狀態 ================= */
 const S={id:null,st:0,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:false,night:0,clk:20,scene:'title',fade:0,fadeT:0,ptime:'18:42'};
 const hh=()=>20+(4-S.ap);
-function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},planeDone:false,wallDone:false,hubDone:{},hubX:null,scene:'room',fadeT:0,npcDone:{},npcFin:null,watered:false,breathed:false,cried:false,crashed:false,pings:0,pingU:[],atIdle:false,blow:null});MG.on=false;Object.assign(PW,{x:88,tg:null,act:null,dir:1,near:null,jy:0,vy:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
+function newNight(id){const dd=S.id===id&&S.day?S.day:progOf(id).day;Object.assign(S,{id,day:dd,phTag:null,evFrag:null,ap:4,log:[],diary:[],heard:[],phoneDone:false,kitchenSeen:false,evDone:false,evTag:null,toEnd:false,tea:false,rain:SND.mode===1,ended:false,out:null,dailyDone:false,dark:null,dayOut:{},planeDone:false,wallDone:false,hubDone:{},hubX:null,scene:'room',fadeT:0,npcDone:{},npcFin:null,watered:false,breathed:false,cried:false,crashed:false,pk:0,pings:0,pingU:[],atIdle:false,blow:null});MG.on=false;Object.assign(PW,{x:88,tg:null,act:null,dir:1,near:null,jy:0,vy:0});SND.amb(null);sub('');stage.classList.remove('tap');document.body.classList.remove('pro');buildHS();hud();
   const C=D(),pv=progOf(id).ph[S.day-2],re=S.day>1&&C.re&&C.re[pv]?C.re[pv]+'\n\n':'';if(S.day>1&&!C.ev)S.evDone=true;
   blowIn(()=>{show(`第${S.day}夜・${DAYS[S.day-1]}《${C.t}》`,(S.day>1?re+C.intro:ID[id].intro)+'\n\n房間裡有幾樣東西正微微發著光。走過去看看，先做什麼都可以。',[{l:'環顧房間',cls:'pri',fn:()=>idle()}]);walkHint()});}
 function walkHint(){try{if(localStorage.getItem('cityGlimmer.walk2'))return;localStorage.setItem('cityGlimmer.walk2','1')}catch(e){}
@@ -742,7 +743,7 @@ const PINGS=[
  ['自己','行事曆跳出提醒：「明天 09:00 季報告截止」。你以為是下週。',14]];
 const needOf=(k,t)=>{const n=[];if(t==='care'||k==='food')n.push('body');if(t==='honest'||t==='city'||k==='wall'||k==='npc'||k==='phone')n.push('talk');if(k==='out'||k==='npc'||k==='gaze'||k==='radio'||t==='blank')n.push('esc');if(k==='write'||k==='deskx'||t==='write'||t==='boundary')n.push('expr');return n};
 function hudSt(){const e=$('#stp');if(!e)return;const v=S.st||0,i=e.querySelector('i');i.style.width=v+'%';i.style.background=v>=80?'#ff6b78':v>=55?'#ffb36b':v>=30?'#e8d27a':'#8fd0a0';e.classList.toggle('hi',v>=80);e.setAttribute('aria-label',`壓力 ${Math.round(v)}，點開排解方式`)}
-function stAdd(v){const o=S.st;S.st=Math.max(0,Math.min(100,S.st+v));const d=Math.round(S.st-o);if(d){const e=$('#stp');e.dataset.d=(d>0?'+':'')+d;e.classList.remove('pop','up','dn');void e.offsetWidth;e.classList.add('pop',d>0?'up':'dn');if(d>0)SND.tone(98,.06,.5)}hudSt();return d}
+function stAdd(v){const o=S.st;S.st=Math.max(0,Math.min(100,S.st+v));S.pk=Math.max(S.pk||0,S.st);const d=Math.round(S.st-o);if(d){const e=$('#stp');e.dataset.d=(d>0?'+':'')+d;e.classList.remove('pop','up','dn');void e.offsetWidth;e.classList.add('pop',d>0?'up':'dn');if(d>0)SND.tone(98,.06,.5)}hudSt();return d}
 function relieve(k,t){if(k==='work'){stAdd(8);sub('工作推進了一點，肩膀卻更緊了。');return}if(t==='suppress'){stAdd(-3);return}
   const m=S.blow&&needOf(k,t).includes(S.blow.n),d=-stAdd(m?-16:-8);if(m&&d)sub(`這個有用。壓力 −${d}`)}
 function pickBlow(){const p=progOf(S.id);p.bw=p.bw||[];let i=p.bw[S.day-1];
@@ -828,7 +829,7 @@ const VD={
  video(a){R(0,0,144,90,'#1a1622');light(72,34,62,'#ffd8a8',.34);R(28,8,88,56,'#1a1c24');R(32,12,80,48,'#3a4a62');circ(54,36,8,'#e9b6a4');circ(90,36,8,'#e2a890');poly([[86,28],[94,28],[90,18]],'#e85a7a');R(46,24,16,4,'#3a2a22');R(82,26,16,4,'#5a4030');
   R(20,64,104,6,'#8a8e98');if(a%800<400)for(let i=0;i<5;i++)R(40+i*16,14+(i%2)*4,2,2,['#ffd040','#e85a7a','#6ac0e0'][i%3])},
  letter(a){R(0,0,144,90,'#221e2a');light(72,40,56,'#ffe8c8',.3);R(0,74,144,16,'#4a3a30');vPaper(40,8,64,70,10);for(let i=0;i<10;i++)R(98-i,50+i*2,2,2,'#2a2a34')}};
-function drawVis(t){const v=S.vis,a=t-(v.t0||t),k=Math.min(1,Math.max(0,a/350)),f=VD[v.k]||VD.letter;
+function drawVis(t){const v=S.vis;if(!v.snd){v.snd=1;SND.tone(330,.04,.25);setTimeout(()=>SND.tone(247,.03,.5),90)}const a=t-(v.t0||t),k=Math.min(1,Math.max(0,a/350)),f=VD[v.k]||VD.letter;
   R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,`rgba(6,4,12,${(.62*k).toFixed(3)})`);
   ctx.save();ctx.globalAlpha=k;ctx.translate(0,Math.round((1-k)*8));
   R(52,33,152,108,'rgba(0,0,0,.4)');R(49,28,152,108,'#b4a894');R(49,28,152,1,'#cdc0aa');R(49,135,152,1,'#8a7e6c');R(52,31,146,94,'#1a1620');
@@ -2089,7 +2090,7 @@ function pickBadge(){
   return best;
 }
 function letter(){
-  const I=ID[S.id],P=[S.crashed?'今天太重了，重到一個人扛不住。':I.open];
+  const I=ID[S.id],P=[S.crashed?'今天太重了，重到一個人扛不住。':S.st>=70?'今天很重，你還是撐到了睡前，沒有倒下。':I.open];
   if(!S.log.length)P.push(FRAG.early);
   const fr=[...new Set(S.log.map(l=>l.frag).filter(Boolean))];
   P.push(...fr.slice(0,3));if(S.evFrag)P.push(S.evFrag);if(S.rain)P.push(FRAG.rain);
@@ -2106,9 +2107,9 @@ function letter(){
 function snap(){try{const o=document.createElement('canvas');o.width=560;o.height=392;o.getContext('2d').drawImage(cv,L.ox*dpr,L.oy*dpr,1000*L.s*dpr,700*L.s*dpr,0,0,560,392);return o.toDataURL('image/jpeg',.72)}catch(e){return''}}
 function end(){if(S.ended||!S.id)return;
   S.ended=true;placeHS();
-  {const p=progOf(S.id);p.st=Math.round(S.st||0);p.cr=(S.day===1?0:(p.cr||0))+(S.crashed?1:0);p.ph[S.day-1]=S.phTag;p.ev[S.day-1]=S.evTag;S.fin=S.day>=WEEK?(D().fin||{})[weekTone(p.ph)]:null;if(S.fin){p.done=true;p.day=WEEK}else p.day=S.day+1;saveProg(S.id,p);S.next=p}
+  {const p=progOf(S.id);p.st=Math.round(S.st||0);if(S.day===1)p.sh=[];(p.sh=p.sh||[])[S.day-1]=[Math.round(S.pk||0),p.st,S.crashed?1:0];p.cr=(S.day===1?0:(p.cr||0))+(S.crashed?1:0);p.ph[S.day-1]=S.phTag;p.ev[S.day-1]=S.evTag;S.fin=S.day>=WEEK?(D().fin||{})[weekTone(p.ph)]:null;if(S.fin){p.done=true;p.day=WEEK}else p.day=S.day+1;saveProg(S.id,p);S.next=p}
   const d=new Date(),pad=x=>String(x).padStart(2,'0');
-  const e={k:Date.now(),id:S.id,date:`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`,time:hh()+':00',day:S.day,ch:D().t,badge:pickBadge(),letter:letter(),img:snap()};
+  const e={k:Date.now(),id:S.id,date:`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`,time:hh()+':00',day:S.day,ch:D().t,badge:pickBadge(),letter:letter(),img:snap(),sc:S.fin?(progOf(S.id).sh||null):null};
   const a=load();a.unshift(e);let ok=store(a);
   if(!ok){a.forEach((x,i)=>{if(i>3)x.img=''});ok=store(a)}
   if(!ok){e.img='';ok=store(a)}
@@ -2118,7 +2119,7 @@ function end(){if(S.ended||!S.id)return;
 function cardHTML(e){
   const B=BADGES[e.badge]||BADGES.care,I=ID[e.id]||ID.renter;
   return `<article class="pc"><div class="ph">${e.img?`<img src="${esc(e.img)}" alt="那一晚的房間">`:'<div class="noimg"></div>'}<div class="pm">${esc(e.date)}<br>${esc(e.time)}<br>深夜部屋</div></div>
-  <div class="pb"><div class="stamp" style="--c:${B.c}"><b>${B.g}</b><small>${esc(B.n)}</small></div><p class="to">給今晚的${esc(I.name)}${e.day?`（第${e.day}夜・${esc(DAYS[e.day-1]||'')}《${esc(e.ch||'')}》）`:''}：</p>${e.letter.map(p=>`<p>${esc(p)}</p>`).join('')}<p class="sig">寄自 城市微光・深夜部屋</p></div></article>`;
+  <div class="pb"><div class="stamp" style="--c:${B.c}"><b>${B.g}</b><small>${esc(B.n)}</small></div><p class="to">給今晚的${esc(I.name)}${e.day?`（第${e.day}夜・${esc(DAYS[e.day-1]||'')}《${esc(e.ch||'')}》）`:''}：</p>${e.letter.map(p=>`<p>${esc(p)}</p>`).join('')}${e.sc?`<div class="wk"><p class="wkt">這一週的壓力</p><div class="wkb">${e.sc.map((d,i)=>d?`<div><span><i style="height:${d[0]}%" class="${d[2]?'cr':''}"></i><b style="height:${d[1]}%"></b></span><small>${'一二三四五'[i]||''}</small></div>`:'').join('')}</div><p class="wkn">淡色是當晚最高，深色是睡前</p></div>`:''}<p class="sig">寄自 城市微光・深夜部屋</p></div></article>`;
 }
 const cardOv=$('#card'),albOv=$('#album');
 function openCard(e,fresh,saved){
