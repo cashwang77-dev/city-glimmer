@@ -1906,13 +1906,13 @@ function kitchen(){
 function phone(){
   const I=ID[S.id],C=D(),PX=S.day>1&&C.ph?C.ph.x:I.phone,PA=S.day>1&&C.ph?C.ph.a:I.pa;
   if(S.phoneDone)return show('沙發・手機','你窩進沙發又滑了一下手機，暫時沒有新訊息，螢幕的光淡淡地照著你的臉。',[
-    ...(S.wallDone?[]:[{l:'打開心情牆，替一個陌生人打氣',s:'花費 1 精力・其他玩家今晚分享的真實心情',fn:()=>wallPhone()}]),
+    ...(S.wallDone||!NET?[]:[{l:'打開心情牆，替一個陌生人打氣',s:'花費 1 精力・其他玩家今晚分享的真實心情',fn:()=>wallPhone()}]),
     ...PH2[S.day-1].map(([l,tag,tt,r])=>({l,s:'花費 1 精力',fn:()=>{const fin=()=>{spend('phone2',tag,1,null);result(tt,r)},t=qt(l);t?doIt('type',{title:'打字',hint:'按任意鍵，或一直點「打字」。',text:t,send:'送出',back:phone},fin):doIt('hold',{title:l,hint:'按住。',back:phone},fin)}})),
     {l:'回到房間',cls:'ghost',fn:()=>idle()}]);
   show('沙發・手機',PX+'\n\n你想怎麼回應？怎麼回都可以。',[
     ...PA.map(([l,r],i)=>({l,s:PHONE_L[i]+'・花費 1 精力',fn:()=>{const fin=()=>{S.phoneDone=true;S.phTag=PHONE_T[i];spend('phone',PHONE_T[i],2,PHONE_F[PHONE_T[i]]);result(PHONE_L[i],r)},t=qt(l);
       t?doIt('type',{title:'打字回覆',hint:'按任意鍵，或一直點「打字」。',text:t,send:'送出',back:phone},fin):doIt('hold',{title:l,hint:'按住。',ring:'放下手機',back:phone},fin)}})),
-    ...(S.wallDone?[]:[{l:'先不回，打開心情牆看看其他人',s:'花費 1 精力・其他玩家今晚分享的真實心情',fn:()=>wallPhone()}]),
+    ...(S.wallDone||!NET?[]:[{l:'先不回，打開心情牆看看其他人',s:'花費 1 精力・其他玩家今晚分享的真實心情',fn:()=>wallPhone()}]),
     {l:'先不看，回到房間',cls:'ghost',fn:()=>idle()}]);
 }
 function win(){
@@ -1922,7 +1922,7 @@ function win(){
       spend('radio','city',1,FRAG.radio);SND.tone(880,.03,1.2);result('城市電波','沙沙聲裡出現一個聲音：\n\n'+st)})},
     ...(S.watered?[]:[{l:'替窗台的小盆栽澆水',s:'不花精力・每晚一次',fn:()=>doIt('pour',{title:'澆水',hint:'按住澆，水到綠色那一段就放開。',c:'#5a9ad8',lo:55,hi:75,btn:'按住澆',back:win},()=>waterPlant())}]),
     {l:'記住對面大樓亮燈的順序',s:'花費 1 精力・小遊戲',fn:()=>lights()},
-    ...(S.planeDone?[]:[{l:'窗外好像有什麼飛過來了',s:'不花精力・其他玩家摺的紙飛機',fn:()=>planeWin()}]),
+    ...(S.planeDone||!NET?[]:[{l:'窗外好像有什麼飛過來了',s:'不花精力・其他玩家摺的紙飛機',fn:()=>planeWin()}]),
     {l:'靜靜看一會兒窗外',s:'花費 1 精力',fn:()=>doIt('still',{title:'看著窗外',hint:'什麼都不用按。',lines:['對面有一扇窗亮著。','有人在陽台抽菸。','遠遠的，一台機車騎過去。'],back:win},()=>{spend('gaze','blank',1,FRAG.gaze);result('看著窗外',S.day>1?GAZE[S.day-1]:(SND.mode===1?'雨絲斜斜地劃過玻璃，':'')+'你把額頭靠在微涼的玻璃上。對面大樓還有幾扇窗亮著，每一扇裡都有一個還沒睡的人。你們互不認識，卻一起守著這個夜晚。')})},
     {l:'回到房間',cls:'ghost',fn:()=>idle()}],`<div class="meta">環境音切換不花精力，隨時可以改。</div>`);
 }
@@ -2428,7 +2428,11 @@ function selfForm(){const o=SELF||{name:'',desc:'',base:'renter',c:SCOL[0]},B=$(
 $('#editSelf').addEventListener('click',()=>{SND.blip();selfForm()});
 $('#toWall').addEventListener('click',()=>{SND.blip();$('#wall').scrollIntoView({behavior:'smooth',block:'start'})});
 /* ================= 心情牆：匿名分享、互相打氣 ================= */
+const NET=/github\.io$|^localhost$|^127\./.test(location.hostname)||location.protocol==='file:',ONLINE='https://cashwang77-dev.github.io/city-glimmer/';
 const WALL=(()=>{
+  if(!NET){$('#wall').innerHTML=`<div class="wh"><h2>今晚的心情牆</h2></div><p class="meta" style="margin:8px 0 14px">心情牆、紙飛機要連上網路才能用，這個版本連不到。到線上版就能看到其他人今晚寫的心情，也能替他們打氣。</p><div class="row"><a class="btn pri" href="${ONLINE}" target="_blank" rel="noopener">到線上版看心情牆</a></div>`;
+    const no=async()=>{throw new Error('這個版本連不到心情牆，請到線上版玩。')};
+    return{load(){},compose(){$('#title').classList.add('on');$('#wall').scrollIntoView({behavior:'smooth'})},me:()=>({c:{},m:[],p:[],snap:{}}),keep(){},call:no,fetchAll:async()=>[],score:()=>0,who:()=>'夜歸人',ago:()=>'',CH:{},MOOD:{},post:no,cheer:()=>false}}
   const API='https://city-glimmer-wall.edo-machi-server.workers.dev',LK='cityGlimmer.wall.v1';
   const MOOD={tired:['好累','#c9a6ff'],lonely:['有點孤單','#9fc3ff'],down:['低落','#a7b3c9'],calm:['還好','#9fe3cf'],warm:['開心','#ffc49f'],hope:['有點期待','#ffe08a']};
   const CH={hug:'♡ 抱抱',brave:'辛苦了',rest:'早點睡',same:'我也是',tea:'請你喝杯熱的',tmr:'明天會好一點'};
