@@ -2440,7 +2440,8 @@ const WALL=(()=>{
   const msg=t=>{$('#wmsg').textContent=t;$('#wmsg').hidden=!t};
   const score=m=>Object.keys(CH).reduce((a,k)=>a+(m[k]||0),0)+(m.re||[]).length*2;
   const whoOf=m=>m.who==='self'&&m.nm?m.nm:(ID[m.who]&&m.who!=='self'?ID[m.who].name:'夜歸人');
-  async function call(p,b){const r=await fetch(API+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});const j=await r.json().catch(()=>({ok:0}));if(!j.ok)throw new Error(j.err||'網路不太順，等一下再試');return j}
+  const ON=/github\.io$|^localhost$|^127\./.test(location.hostname),OFF='這個版本連不到心情牆，請到線上版 cashwang77-dev.github.io/city-glimmer 玩。';
+  async function call(p,b){if(!ON&&location.protocol!=='file:'&&!/^(localhost|127\.)/.test(location.hostname)&&/claude|anthropic|usercontent/.test(location.hostname))throw new Error(OFF);let r;try{r=await fetch(API+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{})}catch(e){throw new Error(ON?'網路好像斷了一下，等等再試一次。':OFF)}const j=await r.json().catch(()=>({ok:0}));if(!j.ok)throw new Error(j.err||'網路不太順，等一下再試');return j}
   function take(j){data=j.moods||data;stat={total:j.total,lamps:j.lamps,planes:j.planes}}
   function list(){return flt==='all'?data:flt==='quiet'?data.filter(m=>!score(m)):data.filter(m=>m.mood===flt)}
   function render(){
