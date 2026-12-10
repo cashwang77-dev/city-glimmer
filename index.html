@@ -225,6 +225,7 @@ label.meta{display:block}
 #panel button:focus-visible{outline:2px solid #ffcf8a;outline-offset:2px;box-shadow:0 0 14px rgba(255,200,130,.5)}
 @media (prefers-reduced-motion:reduce){#panel>.cgin{animation:none}}
 @media (prefers-reduced-motion:reduce){.hs .dot{animation:none}#stage.shake{animation:none}.idc{transition:none}}
+.pill.ic{min-width:34px;justify-content:center;padding:2px 8px;font-size:16px}.pill.ic.off{opacity:.55}#hud{flex-wrap:nowrap}em.hl{font-style:normal}@media (max-width:440px){#hud{gap:5px;left:8px;right:8px}#hud .pill{padding:2px 7px;font-size:11.5px;gap:5px}.pill.ic{min-width:28px;font-size:14px}#hud #stp .stb{width:32px}#hud .hl{display:none}}#hud .pill{flex:0 0 auto}#hud #stp .stb{width:clamp(28px,12vw,90px)}
 </style>
 </head>
 <body>
@@ -237,12 +238,12 @@ label.meta{display:block}
     <div id="pad"><div class="grp"><button type="button" data-d="l" aria-label="往左走">◀</button><button type="button" data-d="r" aria-label="往右走">▶</button></div><div class="grp"><button type="button" id="pjump" aria-label="跳">⤒</button><button type="button" class="pa" id="pact">E</button></div></div>
     <div id="hud">
       <span class="pill" id="clock">20:00</span>
-      <span class="pill">精力 <span class="ap" id="ap"></span></span>
-      <button class="pill" id="stp" type="button" aria-label="壓力，點開排解方式">壓力 <b class="stb"><i></i></b></button>
+      <span class="pill"><em class="hl">精力</em> <span class="ap" id="ap"></span></span>
+      <button class="pill" id="stp" type="button" aria-label="壓力，點開排解方式"><em class="hl">壓力</em> <b class="stb"><i></i></b></button>
       <span class="sp"></span>
-      <button class="pill" id="snd" type="button">環境音：關閉</button>
-      <button class="pill" id="bgm" type="button" aria-pressed="true">♪ 配樂：開</button>
-      <button class="pill" id="home" type="button">主畫面</button>
+      <button class="pill ic" id="snd" type="button" title="環境音：關閉" aria-label="環境音：關閉">🔈</button>
+      <button class="pill ic" id="bgm" type="button" aria-pressed="true" title="配樂：開" aria-label="配樂：開">♪</button>
+      <button class="pill ic" id="home" type="button" title="主畫面" aria-label="回主畫面">⌂</button>
     </div>
   </div>
   <section id="panel" aria-live="polite"></section>
@@ -906,7 +907,7 @@ const SND={ac:null,mode:0,
     this.gA=ac.createGain();this.gA.gain.value=0;this.gA.connect(this.master);this.fA=flt('lowpass',300);src(bb).connect(this.fA);this.fA.connect(this.gA);
     this.set(this.mode);this.amb(this.ak);},
   set(m){this.mode=m;this.unlock();if(!this.ac)return;const t=this.ac.currentTime;this.gR.gain.setTargetAtTime(m===1?.32:0,t,.6);this.gN.gain.setTargetAtTime(m===2?.55:0,t,.8);
-    if(m===1)S.rain=true;$('#snd').textContent='環境音：'+['關閉','城市微雨','深夜白噪音'][m];},
+    if(m===1)S.rain=true;{const e=$('#snd'),n='環境音：'+['關閉','城市微雨','深夜白噪音'][m];e.textContent=['🔈','🌧','🌫'][m];e.title=n;e.setAttribute('aria-label',n)}},
   tone(f,v,d){if(!this.ac||this.ac.state!=='running')return;const t=this.ac.currentTime,o=this.ac.createOscillator(),g=this.ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+.05)},
   ak:null,amb(k){this.ak=k;if(!this.ac)return;const t=this.ac.currentTime,c={office:[170,.22],train:[340,.75],street:[900,.16],bar:[520,.12],park:[700,.1]}[k]||[300,0];this.fA.frequency.setTargetAtTime(c[0],t,.4);this.gA.gain.setTargetAtTime(c[1],t,.8)},
   chime(){this.tone(659,.05,.7);setTimeout(()=>this.tone(523,.05,.9),380)},
@@ -928,7 +929,7 @@ const BGM={on:localStorage.getItem('cityGlimmer.bgm')!=='0',cur:null,el:{},g:{},
     if(to>0){if(a.paused)a.play().catch(()=>{})}else if(g)setTimeout(()=>{if(this.cur!==k)a.pause()},4000)},
   tick(){if(!SND.ac||SND.ac.state!=='running')return;const w=this.on?this.want():null;if(w===this.cur)return;
     if(this.cur)this.fade(this.cur,0);this.cur=w;if(w)this.fade(w,this.vol[w])},
-  toggle(){this.on=!this.on;localStorage.setItem('cityGlimmer.bgm',this.on?'1':'0');const b=$('#bgm');b.textContent='♪ 配樂：'+(this.on?'開':'關');b.setAttribute('aria-pressed',this.on);this.tick()}};
+  toggle(){this.on=!this.on;localStorage.setItem('cityGlimmer.bgm',this.on?'1':'0');const b=$('#bgm');b.textContent=this.on?'♪':'♪̸';b.title=b.ariaLabel='配樂：'+(this.on?'開':'關');b.classList.toggle('off',!this.on);b.setAttribute('aria-pressed',this.on);this.tick()}};
 window.BGM=BGM;setInterval(()=>BGM.tick(),700);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&BGM.cur){BGM.el[BGM.cur].pause();BGM.cur=null}});
 setInterval(()=>{if(S.scene==='bar'&&!BGM.cur){const r=pick([196,220,262,294,330,392]);SND.tone(r,.03,1.6);setTimeout(()=>SND.tone(r*1.5,.02,1.2),280)}else if(S.scene==='park'&&Math.random()<.7)for(let i=0;i<3;i++)setTimeout(()=>SND.tone(4200,.006,.05),i*90)},1400);
@@ -1810,7 +1811,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){frame.lt=
 function layout(){
   const r=stage.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);L.W=r.width;L.H=r.height;
   cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
-  const stk=window.matchMedia('(orientation:portrait) and (max-width:1024px),(max-width:820px) and (min-height:521px)').matches,top=stk?92:56,bot=stk?84:0;
+  const stk=window.matchMedia('(orientation:portrait) and (max-width:1024px),(max-width:820px) and (min-height:521px)').matches,hb=$('#hud').getBoundingClientRect(),pd=$('#pad'),pr=pd&&getComputedStyle(pd).display!=='none'?pd.getBoundingClientRect():null,top=Math.max(stk?60:48,hb.bottom-r.top+10),bot=(pr&&pr.height?Math.max(0,r.bottom-pr.top+14):8)+(stk?22:0);
   const s=Math.max(.05,Math.min(L.W/1000,(L.H-top-bot)/700));let P=4*s*dpr;if(P>=3)P=Math.floor(P);
   L.P=P;L.s=P/(4*dpr);L.LW=Math.ceil(cv.width/P)+1;L.LH=Math.ceil(cv.height/P)+1;
   L.RX=Math.round((cv.width/P-250)/2);L.RY=Math.round(((top+(L.H-top-bot)/2)*dpr)/P-87.5);
@@ -2516,7 +2517,7 @@ const WALL=(()=>{
   return{load,compose,me,keep,call,fetchAll,score,who:whoOf,ago,CH,MOOD,post,cheer};
 })();
 $('#bgm').addEventListener('click',()=>BGM.toggle());
-$('#bgm').textContent='♪ 配樂：'+(BGM.on?'開':'關');
+{const b=$('#bgm');b.textContent=BGM.on?'♪':'♪̸';b.title=b.ariaLabel='配樂：'+(BGM.on?'開':'關');b.classList.toggle('off',!BGM.on)}
 $('#snd').addEventListener('click',()=>{SND.set((SND.mode+1)%3);if(S.id&&panel.querySelector('.chip.on'))win()});
 $('#home').addEventListener('click',()=>{if(!S.id||S.ended||S.scene!=='room')return toTitle();
   show('要回到主畫面嗎？','今晚還沒結束，現在離開的話，這一晚不會寫成明信片。',[{l:'回到主畫面',cls:'pri',fn:()=>toTitle()},{l:'留在房間',cls:'ghost',fn:()=>idle()}])});
