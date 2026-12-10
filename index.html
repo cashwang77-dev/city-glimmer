@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#1d1626">
 <title>城市微光：深夜部屋</title>
@@ -2310,7 +2310,7 @@ const PRO={
 function fadeTo(fn){S.fadeT=1;setTimeout(()=>{fn();S.fadeT=0},480)}
 const skip=id=>({l:'略過序章',cls:'ghost',fn:()=>{sub('');SW=null;OF.ph=0;TR.ph=null;stage.classList.remove('tap');fadeTo(()=>newNight(id))}});
 function setClock(v){$('#clock').textContent=v}
-function prologue(id){let pg=progOf(id);if(pg.done){pg={day:1,ph:[],ev:[],lw:pg.bw||[],wk:(pg.wk||0)+1};saveProg(id,pg)}S.id=id;S.day=pg.day;const B=PRO[id],C=D(),P={off:C.off||B.off,st:[B.st[0],C.walk||B.st[1],B.st[2]],door:B.door};S.ended=false;document.body.classList.add('pro');
+function prologue(id){let pg=progOf(id);if(pg.done){pg={day:1,ph:[],ev:[],lw:pg.bw||[],wish:pg.wish,wk:(pg.wk||0)+1};saveProg(id,pg)}S.id=id;S.day=pg.day;const B=PRO[id],C=D(),P={off:C.off||B.off,st:[B.st[0],C.walk||B.st[1],B.st[2]],door:B.door};S.ended=false;document.body.classList.add('pro');
   Object.assign(OF,{ph:0,prog:0,typing:1,sent:0,shut:0,tk:-9999,pops:[],next:performance.now()+1500,buzz:-9999,lights:3,unread:0,id});COL.forEach(c=>c.t0=0);S.ptime='18:42';
   fadeTo(()=>{S.scene='office';placeHS();setClock('18:42');SND.amb('office');stage.classList.add('tap');sub('……再一份就好。');
     show(`第${S.day}夜・${DAYS[S.day-1]}　18:42`,`《${C.t}》\n\n`+P.off+'\n\n（點畫面、按任意鍵，或按下面的按鈕繼續打字）',[{l:'繼續打報告',cls:'pri',keep:1,fn:typeOn},skip(id)])})}
@@ -2390,12 +2390,12 @@ const cardOv=$('#card'),albOv=$('#album');
 function openCard(e,fresh,saved){
   const B=BADGES[e.badge]||BADGES.care;
   cardOv.innerHTML=`<div class="wrap">${cardHTML(e)}<p class="award">${fresh&&S.fin?'<b>《'+esc(ID[S.id].name)+'》的一週・完結</b><br>':''}${fresh?`獲得心靈徽章《${esc(B.n)}》`+(saved?'，已收進記憶相簿。':'。（這台裝置的儲存空間不足，這張暫時無法存進相簿）'):`《${esc(B.n)}》`}</p>
-   <div class="cta">${fresh?`<button class="btn pri" data-c="again" type="button">${S.next&&S.next.done&&!S.next.sat?'週六早上・出門走走':S.next&&S.next.done?`這一週完結了・迎接${SEA_N[(SEA_BASE+(S.next.wk||0)+1)%4]}天的新一週`:`迎接下一夜（${DAYS[(S.next?S.next.day:1)-1]}）`}</button><button class="btn" data-c="share" type="button">把今晚的心情分享到心情牆</button><button class="btn" data-c="plane" type="button">摺一架紙飛機給陌生人</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>`:'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
+   <div class="cta">${fresh?`<button class="btn pri" data-c="again" type="button">${S.next&&S.next.done&&!S.next.sat?'週六早上・出門走走':S.next&&S.next.done&&!S.next.sun?'週日・睡到自然醒':S.next&&S.next.done?`這一週完結了・迎接${SEA_N[(SEA_BASE+(S.next.wk||0)+1)%4]}天的新一週`:`迎接下一夜（${DAYS[(S.next?S.next.day:1)-1]}）`}</button><button class="btn" data-c="share" type="button">把今晚的心情分享到心情牆</button><button class="btn" data-c="plane" type="button">摺一架紙飛機給陌生人</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>`:'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
   cardOv.classList.add('on');cardOv.scrollTop=0;cardOv.querySelector('.btn')?.focus({preventScroll:true});
   if(fresh)SND.tone(523,.04,1.6),setTimeout(()=>SND.tone(784,.035,2),220);
 }
 cardOv.addEventListener('click',ev=>{const c=ev.target.closest('[data-c]')?.dataset.c;if(!c)return;SND.blip();cardOv.classList.remove('on');
-  if(c==='again'){const p=progOf(S.id);p.done&&!p.sat?satStart(S.id):prologue(S.id)}else if(c==='album')openAlbum();else if(c==='title')toTitle();else if(c==='back')openAlbum();else if(c==='share'){const w=S.id;toTitle();WALL.compose(w)}else if(c==='plane'){const w=S.id;toTitle();WALL.compose(w,'plane')}});
+  if(c==='again'){const p=progOf(S.id);p.done&&!p.sat?satStart(S.id):p.done&&!p.sun&&window.sunStart?sunStart(S.id):prologue(S.id)}else if(c==='album')openAlbum();else if(c==='title')toTitle();else if(c==='back')openAlbum();else if(c==='share'){const w=S.id;toTitle();WALL.compose(w)}else if(c==='plane'){const w=S.id;toTitle();WALL.compose(w,'plane')}});
 function openAlbum(){
   const a=load(),got=new Set(a.map(x=>x.badge));
   albOv.innerHTML=`<div class="wrap"><div class="ahead"><h2>記憶相簿</h2><button class="btn" data-a="close" type="button">關閉</button></div>
@@ -2408,9 +2408,9 @@ function openAlbum(){
 albOv.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;SND.blip();const v=b.dataset.a;albOv.classList.remove('on');if(v!=='close'){const e=load()[+v];if(e)openCard(e,false)}});
 function toTitle(){idCards();S.id=null;S.day=0;S.ended=false;S.scene='title';S.fadeT=0;initStreet(true);document.body.classList.remove('pro');S.ap=4;hud();buildHS();cardOv.classList.remove('on');albOv.classList.remove('on');$('#title').classList.add('on');panel.innerHTML='';
   $('#openAlbum').textContent=`記憶相簿（${load().length}）`;WALL.load()}
-function idCards(){$('#ids').innerHTML=Object.entries(ID).map(([k,I])=>{const p=progOf(k),st=p.done&&!p.sat?'一週完結・週六還沒過':p.done?`一週完結・下一週是${SEA_N[(SEA_BASE+(p.wk||0)+1)%4]}天`:p.day>1?`${p.wk?SEA_N[(SEA_BASE+p.wk)%4]+'天・':''}接續：第 ${p.day} 夜・${DAYS[p.day-1]}《${STORY[k][p.day-1].t}》`:`第 1 夜・週一《${STORY[k][0].t}》`;return `<button class="idc" type="button" data-id="${k}"><span class="ic" style="--c:${esc(I.c)}">${esc(I.g)}</span><b>${esc(I.name)}</b><em>${esc(I.sub)}</em><span>${esc(I.line)}</span><span class="pg">${esc(st)}</span></button>`}).join('')+(ID.self?'':`<button class="idc self" type="button" data-id="__new"><span class="ic" style="--c:#f0c987">＋</span><b>說說你自己</b><em>你自己的故事</em><span>寫下你的稱呼與現在的生活，用你自己的樣子走過這一週</span><span class="pg">自己敘述・不會上傳</span></button>`);
+function idCards(){$('#ids').innerHTML=Object.entries(ID).map(([k,I])=>{const p=progOf(k),st=p.done&&!p.sat?'一週完結・週六還沒過':p.done&&!p.sun?'週六過完了・週日還沒過':p.done?`一週完結・下一週是${SEA_N[(SEA_BASE+(p.wk||0)+1)%4]}天`:p.day>1?`${p.wk?SEA_N[(SEA_BASE+p.wk)%4]+'天・':''}接續：第 ${p.day} 夜・${DAYS[p.day-1]}《${STORY[k][p.day-1].t}》`:`第 1 夜・週一《${STORY[k][0].t}》`;return `<button class="idc" type="button" data-id="${k}"><span class="ic" style="--c:${esc(I.c)}">${esc(I.g)}</span><b>${esc(I.name)}</b><em>${esc(I.sub)}</em><span>${esc(I.line)}</span><span class="pg">${esc(st)}</span></button>`}).join('')+(ID.self?'':`<button class="idc self" type="button" data-id="__new"><span class="ic" style="--c:#f0c987">＋</span><b>說說你自己</b><em>你自己的故事</em><span>寫下你的稱呼與現在的生活，用你自己的樣子走過這一週</span><span class="pg">自己敘述・不會上傳</span></button>`);
   $('#editSelf').hidden=!ID.self}
-$('#ids').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;SND.blip();if(b.dataset.id==='__new')return selfForm();$('#title').classList.remove('on');{const p=progOf(b.dataset.id);p.done&&!p.sat?satStart(b.dataset.id):prologue(b.dataset.id)}});
+$('#ids').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;SND.blip();if(b.dataset.id==='__new')return selfForm();$('#title').classList.remove('on');{const p=progOf(b.dataset.id);p.done&&!p.sat?satStart(b.dataset.id):p.done&&!p.sun&&window.sunStart?sunStart(b.dataset.id):prologue(b.dataset.id)}});
 $('#openAlbum').addEventListener('click',()=>openAlbum());
 const SCOL=['#f0c987','#e7a6c8','#9fc7e8','#a8d8b9','#c9a6ff','#f0a98a'];
 function selfForm(){const o=SELF||{name:'',desc:'',base:'renter',c:SCOL[0]},B=$('#selfBox');let base=o.base,c=o.c;
@@ -2618,6 +2618,48 @@ let DPAT=null;
 {const _R=R;R=function(x,y,w,h,c){if(typeof c==='string'&&c.startsWith('rgba(8,5,14,')&&w>=V.x1-V.x0-1){const a=parseFloat(c.slice(12));const lv=Math.round(a*16);
    if(lv>0&&lv<16){if(!DPAT)DPAT=DITH.map(cv=>ctx.createPattern(cv,'repeat'));ctx.save();ctx.fillStyle=DPAT[lv];ctx.fillRect(x,y,w,h);ctx.restore();return}}return _R(x,y,w,h,c)}}
 {const _g=grade;grade=function(){if(S.scene!=='title')drawMotes(performance.now());return _g()}}
+/* v21 大進化：週日章節（三條路線）＋一週回顧＋下一週的願望＋PWA */
+(()=>{const SUN={log:[],route:null};const WISH={rest:{l:'早點睡',d:'下一週每晚壓力 −5'},energy:{l:'留點力氣給自己',d:'下一週週一、週三精力 +1'},bright:{l:'多看看身邊的光',d:'下一週每晚多 2 盞微光'}};
+const nb=()=>{const N=npcLoad();return['conv','busk','stall'].filter(k=>(N[k]||0)>=2)};
+function step(title,text,ch){show(title,text,ch)}
+function add(t){SUN.log.push(t)}
+window.sunStart=function(id){newNight(id);S.ended=true;S.scene='room';SUN.log=[];SUN.route=null;hud();
+ const fr=nb(),nm={conv:'阿哲',busk:'小咪',stall:'阿姨'};
+ step('週日・早上','鬧鐘沒有響。陽光從窗簾縫隙，一路爬到你的腳邊。\n\n手機亮了一下，是家裡的群組：「這週日回來吃飯嗎？媽燉了湯。」',[
+  {l:'回家吃飯',s:'搭車回老家・家人的週日',fn:()=>home()},
+  {l:'一個人好好過',s:'整理房間・洗衣服・寫下這一週',fn:()=>alone()},
+  ...(fr.length?[{l:'約街坊去河濱野餐',s:'找'+fr.map(k=>nm[k]).join('、')+'一起',fn:()=>picnic(fr.map(k=>nm[k]))}]:[{l:'約街坊去野餐',s:'～再多認識街坊一點（平日出門和他們聊聊）',cls:'ghost',fn:()=>{SND.blip()}}])])};
+function home(){SUN.route='home';add('你搭了一個小時的車回家。');
+ step('回家的車上','車窗外的樓越來越矮，田越來越多。你把耳機拿下來，聽見鄰座阿伯在講電話：「孫子今天回來啦。」\n\n要先傳訊息說一聲嗎？',[
+  {l:'傳：「快到了」',fn:()=>{add('你傳了「快到了」，媽秒回一個貼圖。');h2()}},{l:'不傳，給他們一個驚喜',fn:()=>{add('你沒說要回去，開門時媽愣了三秒，然後笑出聲。');h2()}}])}
+function h2(){step('餐桌','湯還在冒煙。爸說：「工作還好嗎？」\n\n你看著碗裡的蘿蔔，想了一下。',[
+  {l:'說實話：「有點累。」',fn:()=>{add('你說了實話。爸沒說什麼，只是又幫你盛了一碗。');stAdd(-15);h3()}},
+  {l:'笑著說：「還好啦。」',fn:()=>{add('你說還好。媽看了你一眼，往你碗裡多夾了一塊肉。');stAdd(-8);h3()}}])}
+function h3(){doIt('pour',{title:'幫媽洗碗',hint:'按住沖水，水量到綠色那段就放開。',c:'#7ab8e8',lo:50,hi:72,btn:'按住沖水',back:h3},()=>{add('你洗碗，媽在旁邊擦，兩個人都沒講話，但很安靜。');
+ step('回程','臨走前，媽塞了一袋東西給你：「冰箱的，帶回去。」\n\n袋子很重，是三盒湯、一罐醬菜，還有一張紙條：「累了就回來。」',[{l:'收好紙條',cls:'pri',fn:()=>fin('care')}])})}
+function alone(){SUN.route='alone';add('今天你決定一個人好好過。');
+ doIt('still',{title:'賴床',hint:'什麼都不用按，就這樣躺著。',lines:['被子很暖。','樓下有人在晾衣服。','你沒有要趕去哪裡。'],back:alone},()=>{add('你多賴了一個小時的床，沒有罪惡感。');
+ step('洗衣日','洗衣機轉著。你把這週的襯衫一件一件拿出來，口袋裡掉出一張發票、一顆喉糖，還有一張便利貼。\n\n便利貼上是你週二寫的字。',[
+  {l:'讀它',fn:()=>{add('便利貼上寫著：「撐過今天就好。」——你撐過了。');stAdd(-10);a2()}},{l:'揉掉它',fn:()=>{add('你把便利貼揉成一團，丟進垃圾桶，像丟掉一整週。');stAdd(-12);a2()}}])})}
+function a2(){step('寫給下週的自己','桌上有一本空白的筆記本。你想寫一句話給下週一早上的自己。',[
+  {l:'「慢慢來，沒關係。」',fn:()=>{add('你寫下：「慢慢來，沒關係。」');fin('write')}},{l:'「你比自己以為的還厲害。」',fn:()=>{add('你寫下：「你比自己以為的還厲害。」');fin('write')}},{l:'什麼都不寫，只畫一個太陽',fn:()=>{add('你畫了一個歪歪的太陽。');fin('blank')}}])}
+function picnic(ns){SUN.route='picnic';add('你在群組裡問：「週日要不要去河濱野餐？」');
+ step('河濱',''+ns.join('、')+'都來了。'+(ns.includes('阿姨')?'阿姨帶了一大鍋滷味，說是「賣剩的」，但明明是新的。':'有人帶了一整袋零食。')+(ns.includes('小咪')?'小咪抱著吉他，':'')+'風很大，野餐墊一直被吹起來。',[
+  {l:'壓住野餐墊',fn:()=>{add('你們四隻手壓著野餐墊，笑到喘不過氣。');stAdd(-12);p2(ns)}},{l:'乾脆躺在草地上',fn:()=>{add('你乾脆躺在草地上，天空大得不像話。');stAdd(-12);p2(ns)}}])}
+function p2(ns){step('夕陽','太陽慢慢沉到橋的另一邊。'+(ns.includes('阿哲')?'阿哲說：「考完了。不管上沒上，我今天想先開心一下。」':'有人說：「下禮拜也要這樣喔。」')+'\n\n你想說些什麼？',[
+  {l:'「謝謝你們。」',fn:()=>{add('你說了謝謝。大家愣了一下，然後一起大笑。');glimAdd(2,'街坊');fin('city')}},{l:'什麼都不說，拍一張照',fn:()=>{add('你拍下了大家逆光的背影。這張照片，你會留很久。');glimAdd(2,'街坊');fin('honest')}}])}
+function review(p){const sh=(p.sh||[]).filter(Boolean);if(!sh.length)return['',''];const pk=Math.max(...sh.map(x=>x[0])),cr=sh.filter(x=>x[2]).length,av=Math.round(sh.reduce((a,x)=>a+x[1],0)/sh.length);
+ const bars=sh.map((x,i)=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0"><span style="width:2.2em;opacity:.7">${'一二三四五'[i]||i+1}</span><span style="height:10px;border-radius:5px;width:${Math.max(4,x[0])}%;background:${x[2]?'#d86a5a':x[0]>60?'#e0a050':'#7ab88a'}"></span><span style="opacity:.6">${x[0]}${x[2]?'・崩潰':''}</span></div>`).join('');
+ const t=`這一週的壓力，最高到 ${pk}，平均睡前 ${av}${cr?`，有 ${cr} 個晚上撐不住了`:'，每個晚上都撐過來了'}。${cr?'撐不住不是失敗，是你一直在用力。':av<40?'你很會照顧自己。':'你辛苦了。'}`;return[t,`<div style="margin:8px 0 2px">${bars}</div>`]}
+function fin(badge){const p=progOf(S.id),[rt,rh]=review(p);
+ step('一週回顧',rt||'這一週過去了。',[...Object.entries(WISH).map(([k,w])=>({l:'下週的願望：'+w.l,s:w.d,fn:()=>{p.wish=k;p.sun=1;saveProg(S.id,p);S.next=p;card(badge,w.l)}}))],rh+'<div class="meta">選一個願望，它會在下一週陪著你。</div>')}
+function card(badge,wl){const P=['週日。',...SUN.log,'下週的願望：'+wl+'。','晚安，明天見。'],d=new Date(),pad=x=>String(x).padStart(2,'0');
+ const e={k:Date.now(),id:S.id,date:`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`,time:'21:00',day:0,sat:1,ch:'週日',badge,letter:P,img:snap(),sc:null};
+ const a=load();a.unshift(e);let ok=store(a);if(!ok){a.forEach((x,i)=>{if(i>3)x.img=''});ok=store(a)}if(!ok){e.img='';ok=store(a)}SND.ping&&SND.ping();
+ show('週日','這個週末也寫成明信片了。下一週，'+wl+'。',[{l:'再看一次明信片',cls:'pri',fn:()=>openCard(e,true,ok)},{l:'回到主畫面',cls:'ghost',fn:()=>toTitle()}]);openCard(e,true,ok)}
+const _nn=newNight;newNight=function(id){const r=_nn.apply(this,arguments);try{const w=progOf(id).wish;if(w&&!progOf(id).done){if(w==='rest')S.st=Math.max(0,(S.st||0)-5);if(w==='energy'&&(S.day===1||S.day===3))S.ap+=1;if(w==='bright')glimAdd(2,'願望');setTimeout(()=>{try{hud();hudSt()}catch(e){}},0)}}catch(e){}return r};
+if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
 applySelf();toTitle();layout();requestAnimationFrame(frame);
 }
 </script>
