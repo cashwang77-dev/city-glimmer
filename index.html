@@ -909,7 +909,7 @@ const SND={ac:null,mode:0,
   set(m){this.mode=m;this.unlock();if(!this.ac)return;const t=this.ac.currentTime;this.gR.gain.setTargetAtTime(m===1?.32:0,t,.6);this.gN.gain.setTargetAtTime(m===2?.55:0,t,.8);
     if(m===1)S.rain=true;{const e=$('#snd'),n='環境音：'+['關閉','城市微雨','深夜白噪音'][m];e.textContent=['🔈','🌧','🌫'][m];e.title=n;e.setAttribute('aria-label',n)}},
   tone(f,v,d){if(!this.ac||this.ac.state!=='running')return;const t=this.ac.currentTime,o=this.ac.createOscillator(),g=this.ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+.05)},
-  ak:null,amb(k){this.ak=k;if(!this.ac)return;const t=this.ac.currentTime,c={office:[170,.22],train:[340,.75],street:[900,.16],bar:[520,.12],park:[700,.1]}[k]||[300,0];this.fA.frequency.setTargetAtTime(c[0],t,.4);this.gA.gain.setTargetAtTime(c[1],t,.8)},
+  ak:null,amb(k){this.ak=k;if(!this.ac)return;const t=this.ac.currentTime,c={office:[170,.22],train:[340,.75],street:[900,.16],bar:[520,.12],park:[700,.1],roof:[420,.13]}[k]||[300,0];this.fA.frequency.setTargetAtTime(c[0],t,.4);this.gA.gain.setTargetAtTime(c[1],t,.8)},
   chime(){this.tone(659,.05,.7);setTimeout(()=>this.tone(523,.05,.9),380)},
   blip(){this.tone(pick([523,587,659,784]),.05,.6)},
   ping(){this.tone(pick([1175,1319,1568]),.025,.22)},
@@ -921,7 +921,7 @@ const unlockOnce=()=>SND.unlock();
 ['pointerdown','touchend','keydown'].forEach(e=>document.addEventListener(e,unlockOnce,{capture:true,passive:true}));
 /* ================= 配樂（Gemini 生成，依場景淡入淡出） ================= */
 const BGM={on:localStorage.getItem('cityGlimmer.bgm')!=='0',cur:null,el:{},g:{},vol:{title:.5,room:.42,bar:.4,park:.42},
-  want(){if($('#title').classList.contains('on'))return 'title';return ({room:'room',bar:'bar',park:'park',street:'title'})[S.scene]||null},
+  want(){if($('#title').classList.contains('on'))return 'title';return ({room:'room',bar:'bar',park:'park',street:'title',roof:MG.on==='tune'||RF.play?null:'park'})[S.scene]||null},
   get(k){if(this.el[k])return this.el[k];const a=new Audio('audio/'+k+'.mp3');a.loop=true;a.preload='auto';a.volume=0;this.el[k]=a;
     try{if(SND.ac&&location.protocol!=='file:'){const s=SND.ac.createMediaElementSource(a),g=SND.ac.createGain();g.gain.value=0;s.connect(g);g.connect(SND.ac.destination);a.volume=1;this.g[k]=g}}catch(e){}return a},
   fade(k,to){const a=this.get(k),g=this.g[k];if(g){const t=SND.ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(to,t,.9)}
@@ -968,7 +968,7 @@ function light(x,y,r,col,a,sy=1){if(a<=.005)return;r=Math.max(2,Math.round(r));c
 /* ---- 像素小人：側面（可走路、坐、打字、滑手機、撐傘）與正面 ---- */
 /* ---- 精緻化：半像素、光束、霧氣、浮塵、分場景調色、光暈（bloom）、底片顆粒 ---- */
 let CHL='#ffd2a0';
-const CHLS={room:'#ffc890',street:'#ffd9a0',title:'#ffd9a0',bar:'#ffb070',park:'#c8d4ff',office:'#bfe0ff',train:'#e8eeff',sat:'#fff2d8'};
+const CHLS={room:'#ffc890',street:'#ffd9a0',title:'#ffd9a0',bar:'#ffb070',park:'#c8d4ff',office:'#bfe0ff',train:'#e8eeff',sat:'#fff2d8',roof:'#ffd0a8'};
 function Rh(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,Math.round(w*2)/2,Math.round(h*2)/2)}
 function shaft(x0,w0,x1,w1,y,h,col,a){if(a<=.004)return;const C=hx(col).join();ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(0,y,0,y+h);
   g.addColorStop(0,`rgba(${C},${a.toFixed(3)})`);g.addColorStop(.55,`rgba(${C},${(a*.4).toFixed(3)})`);g.addColorStop(1,`rgba(${C},0)`);ctx.fillStyle=g;
@@ -977,10 +977,10 @@ const cone=(x,y,tw,bw,h,col,a)=>shaft(x-tw/2,tw,x-bw/2,bw,y,h,col,a);
 function haze(y,h,col,a,t,n=6){const W=V.x1-V.x0+160;for(let i=0;i<n;i++){const x=V.x0-80+(((i*131+t*.006*(.6+(i%3)*.3))%W)+W)%W,yy=y+((i*37)%Math.max(1,h));light(x,yy,34+(i%3)*10,col,a*(.7+.3*Math.sin(t*.0007+i)),.22)}}
 function motes(x,y,w,h,n,t,rgb,a,sd=0){for(let i=0;i<n;i++){const hs=hash(i*7.3+sd),hv=hash(i*3.1+sd+1),px=x+hs*w+Math.sin(t*.0006+i*1.7)*3,py=y+(((hv*h-t*.003*(.4+hs))%h)+h)%h,tw=.5+.5*Math.sin(t*.003+i*2.3);
   if(tw>.25)Rh(px,py,.5,.5,`rgba(${rgb},${(a*tw).toFixed(2)})`)}}
-const GRADE={room:['#4a3a8a','#ff9a5a',.24],street:['#3a4aa8','#ff8a5a',.24],title:['#3a4aa8','#ff8a5a',.24],bar:['#6a2a50','#ffa040',.22],park:['#2a4a9a','#4a6aff',.2],office:['#4a6aaa','#a0c0ff',.16],train:['#3a5a9a','#ffb070',.2],sat:['#ffe8c0','#8aa0c8',.14]};
+const GRADE={room:['#4a3a8a','#ff9a5a',.24],street:['#3a4aa8','#ff8a5a',.24],title:['#3a4aa8','#ff8a5a',.24],bar:['#6a2a50','#ffa040',.22],park:['#2a4a9a','#4a6aff',.2],office:['#4a6aaa','#a0c0ff',.16],train:['#3a5a9a','#ffb070',.2],sat:['#ffe8c0','#8aa0c8',.14],roof:['#3a3a9a','#ff8a7a',.2]};
 function grade(){const g=GRADE[S.scene];if(!g)return;ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=g[2];const lg=ctx.createLinearGradient(0,V.y0,0,V.y1);
   lg.addColorStop(0,g[0]);lg.addColorStop(1,g[1]);ctx.fillStyle=lg;ctx.fillRect(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0);ctx.restore()}
-const BL=[0,1,2].map(()=>document.createElement('canvas')),BLOOM={room:.6,street:.75,title:.75,bar:.65,park:.65,office:.3,train:.5,sat:.3};let GRN=null;
+const BL=[0,1,2].map(()=>document.createElement('canvas')),BLOOM={room:.6,street:.75,title:.75,bar:.65,park:.65,office:.3,train:.5,sat:.3,roof:.7};let GRN=null;
 function post(t){
   const k=BLOOM[S.scene]||0,W=L.LW*L.P,H=L.LH*L.P;
   if(k>0){const w=Math.max(4,Math.round(L.LW/2)),h=Math.max(4,Math.round(L.LH/2)),[a,b,c]=BL;
@@ -1093,9 +1093,9 @@ function interact(){if(SW||MG.on)return;const h=nearSpot(),m=nearMess();if(m&&(!
 function markNear(){const h=nearSpot(),m=nearMess();let k=h?h.k:null,lb=h?h.l:'E';if(m&&(!h||Math.abs(m.x-PW.x)<Math.abs(h.w-PW.x))){k='mess'+m.i;lb='撿起來'}if(k===PW.near)return;PW.near=k;pact.textContent=lb;pact.classList.toggle('off',!k);hsBox.querySelectorAll('.hs').forEach(b=>b.classList.toggle('near',b.dataset.k===k))}
 function dbgXY(X,Y){const r=stage.getBoundingClientRect();return[r.left+L.ox+X*4*L.s,r.top+L.oy+Y*4*L.s]}
 function dbg(){return{jy:PW.jy||0,px:Math.round(PW.x),sx:Math.round(ST.x),sc:S.scene,ap:S.ap,hub:!!hubOn(),near:PW.near,sw:SW&&SW.i,of:OF.ph,tr:TR.ph}}
-let SW=null;const satOn=()=>S.scene==='sat'&&!S.ended;const walkOn=()=>roomOn()||hubOn()||!!SW||satOn();
+let SW=null;const satOn=()=>S.scene==='sat'&&!S.ended;const walkOn=()=>roomOn()||hubOn()||!!SW||satOn()||roofOn();
 function actMode(){const a=walkOn()||(S.scene==='office'&&OF.ph>=1&&OF.ph<3)||(S.scene==='train'&&TR.ph<3);document.body.classList.toggle('act',a);document.body.classList.toggle('walk',walkOn());pact.style.visibility=SW?'hidden':'';if(!walkOn()&&a){pact.textContent=S.scene==='office'?(OF.ph===1?'打卡':'關螢幕'):(TR.ph===0?'抬頭':TR.ph===2?'下車':'⋯');pact.classList.toggle('off',TR.ph===1&&S.scene==='train')}}
-function actKey(){if(MG.on==='do'){doPress(1);if(MG.k!=='pour'&&MG.k!=='hold')doPress(0);else setTimeout(()=>doPress(0),700);return}if(satOn())return satAct();if(S.scene==='office')return offAct();if(S.scene==='train')return trAct();interact()}
+function actKey(){if(MG.on==='do'){doPress(1);if(MG.k!=='pour'&&MG.k!=='hold')doPress(0);else setTimeout(()=>doPress(0),700);return}if(satOn())return satAct();if(roofOn())return roofAct();if(S.scene==='office')return offAct();if(S.scene==='train')return trAct();interact()}
 
 function drawWin(t,nq){
   const x=100,y=15,w=60,h=57,rain=SND.mode===1;
@@ -1568,6 +1568,7 @@ S.seenOut=S.seenOut||{};
 function goOut(){
   show('玄關','外套和鑰匙掛在門邊。出去走走嗎？想去哪裡、待多久，都由你。',[
     {l:'穿上外套，出門',cls:'pri',s:'不花精力・在店裡做選擇才花',fn:()=>hub(641)},
+    {l:'上頂樓吹風',s:'不花精力',fn:()=>roof()},
     {l:'算了，待在家裡',cls:'ghost',fn:()=>idle()}]);
 }
 /* 街上：自己走、自己停。每個停靠點一晚只發生一次 */
@@ -1835,7 +1836,7 @@ const pad=$('#pad'),pact=$('#pact');
 pad.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();KEY[b.dataset.d]=1;try{b.setPointerCapture(e.pointerId)}catch(_){}}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>pad.addEventListener(n,e=>{const b=e.target.closest('[data-d]');if(b)KEY[b.dataset.d]=0}));
 ['contextmenu','selectstart'].forEach(n=>document.addEventListener(n,e=>{if(!e.target.closest||!e.target.closest('input,textarea,[contenteditable]'))e.preventDefault()}));
-pact.addEventListener('click',()=>actKey());$('#pjump').addEventListener('click',()=>{if(roomOn())jump(PW);else if(hubOn()||SW||satOn())jump(ST)});
+pact.addEventListener('click',()=>actKey());$('#pjump').addEventListener('click',()=>{if(roomOn())jump(PW);else if(hubOn()||SW||satOn()||roofOn()&&!MG.on)jump(ST)});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;const k=e.key,act=document.body.classList.contains('act');if(!act)return;
   if(walkOn()&&(k==='ArrowLeft'||k==='a'||k==='A')){KEY.l=1;e.preventDefault()}else if(walkOn()&&(k==='ArrowRight'||k==='d'||k==='D')){KEY.r=1;e.preventDefault()}
   else if(walkOn()&&!e.repeat&&(k==='ArrowUp'||k==='w'||k==='W'||(k===' '&&!e.target.closest('button')))){e.preventDefault();roomOn()?jump(PW):jump(ST)}
@@ -2618,6 +2619,150 @@ let DPAT=null;
 {const _R=R;R=function(x,y,w,h,c){if(typeof c==='string'&&c.startsWith('rgba(8,5,14,')&&w>=V.x1-V.x0-1){const a=parseFloat(c.slice(12));const lv=Math.round(a*16);
    if(lv>0&&lv<16){if(!DPAT)DPAT=DITH.map(cv=>ctx.createPattern(cv,'repeat'));ctx.save();ctx.fillStyle=DPAT[lv];ctx.fillRect(x,y,w,h);ctx.restore();return}}return _R(x,y,w,h,c)}}
 {const _g=grade;grade=function(){if(S.scene!=='title')drawMotes(performance.now());return _g()}}
+/* v22 頂樓：老范與 103.7、轉收音機、自己連星座、收衣服、跨年倒數 */
+const ROOFK='cityGlimmer.roof.v1',RF={f:96.2,hd:0,lk:0,near:null,noise:null,nx:0,st:null,cur:0,link:[],pk:0,fw:[],cnt:0,blink:0,mv:0,up:0};
+const roofLoad=()=>{try{return Object.assign({ep:0,st:{},stars:[]},JSON.parse(localStorage.getItem(ROOFK))||{})}catch(e){return{ep:0,st:{},stars:[]}}};
+const roofSave=o=>{try{localStorage.setItem(ROOFK,JSON.stringify(o))}catch(e){}};
+function roofOn(){return S.scene==='roof'&&!S.ended}
+const RSTAR=[];for(let i=0;RSTAR.length<30&&i<400;i++){const x=14+Math.round(hash(i*3.7+2)*222),y=-2+Math.round(hash(i*5.3+9)*72);if(RSTAR.every(q=>Math.hypot(q.x-x,q.y-y)>17))RSTAR.push({x,y,b:hash(i*9.1)>.55?1:0,p:i*1.7})}
+const YEND=(()=>{const d=new Date(),m=d.getMonth(),a=d.getDate();return(m===11&&a>=13)||(m===0&&a<=5)})();
+const FMST=[
+ {f:89.3,n:'漁業氣象',m:[262,0,262,0,330,0,0,0],x:['「臺灣海峽北部，東北風五到六級，陣風八級，浪高兩公尺半。」\n\n唸的人咳了一聲，繼續往下唸。','「東北部海面，陰，有雨。」唸到一半停了。你聽到翻紙的聲音。\n\n「……對不起，這頁重唸一次。」','「巴士海峽，風浪漸小。」\n\n他停了一下。「今天回港的，家裡可以煮飯了。」稿子上應該沒有這一句。','「各海域，晴。」就這樣，很短。\n\n他又唸了一次，這次慢一點。']},
+ {f:94.7,n:'深夜點歌',m:[392,330,294,330,392,392,392,0],x:['有個男生要點歌給隔壁班的女生。主持人問他要不要說句話。\n\n電話裡安靜了七秒。「……放歌就好。」','一個媽媽點歌給當兵的兒子。「他那邊十點就熄燈了，聽不到。」\n\n「沒關係，我聽就好。」','上次那個男生又打來了。「她今天跟我借立可白。」\n\n主持人笑了快十秒，才想起來要放歌。','「我在加班啦。對面那棟頂樓有個人在轉收音機，不知道在聽什麼。喂——」\n\n你抬頭。對面有一扇窗，燈閃了兩下。']},
+ {f:99.1,n:'夜車頻道',m:[196,0,247,294,0,247,196,0],x:['「清水休息站的魚丸湯還有。下來的慢慢開，不用搶，我剛剛看還有半鍋。」','「苗栗起霧，前面那台只看得到尾燈。我就跟著他。」\n\n「他應該也是跟著別人的。」','「女兒今天幼稚園畢業。影片我存著，等貨卸完再看。」','「貨卸完了。影片看了三次。」\n\n「她站最旁邊，唱得最大聲。」']},
+ {f:105.5,n:'聽不懂的電台',m:[440,523,587,523,440,392,440,0],x:['是你聽不懂的語言。一個女生講了很久，講到一半自己笑出來。\n\n你也笑了。','有人在唱歌，同一句唱了四遍。你猜是想家。\n\n也可能是冰箱的廣告。','還是聽不懂。只有一個詞你認得：「Taipei」。\n\n後面他說了什麼，旁邊的人「喔——」了一聲。','今晚訊號很清楚。主持人換成很慢、很慢的中文：\n\n「有聽到的人，晚安。」']}];
+const FMW={f:103.7,n:'103.7',m:[330,392,494,392,330,294,330,0]};
+const FAN=[
+ {x:'一個老先生蹲在水塔旁邊，把天線轉過來，又轉過去。\n\n「七樓的，姓范。」他沒回頭。「在找一個台，找三年了。」',a:[['幫他扶著天線','天線很冰。他轉他的，你扶你的。大概有十分鐘，兩個人都沒說話。','care'],['問他找哪一台','「一〇三點七。早就沒了。」他說完，繼續轉。','honest']]},
+ {x:'老范今天多帶了一張塑膠凳。「上次看你都用站的。」',a:[['坐下來一起聽','只有沙沙聲。他聽得很認真，你也跟著認真。','blank'],['問他為什麼是 103.7','「我太太在那裡上班。半夜一點到三點，沒人要的時段。」他比了個數字。「做了十一年。」','honest']]},
+ {x:'收音機被拆開了，螺絲一顆一顆排在瓶蓋裡。\n\n「她下節目，到家四點。我都醒著。」老范吹掉灰塵。「聽到鑰匙聲，就假裝剛醒。」',a:[['幫他拿手電筒照著','他把最後一顆螺絲鎖回去，拍了兩下。有聲音了。「好了。」他對著收音機說。','care'],['說一件你假裝過的事','他聽完點點頭。「那個人知道的啦。」他說，「我太太也知道。」','honest']]},
+ {x:'凳子上放著一捲錄音帶，標籤上的藍筆字快看不見了。\n\n「她最後一次節目。我有錄。」老范說，「可是沒有機器放了。」',a:[['幫他找二手的錄音機','三重有一家還在賣。他沒帶紙，把地址抄在手背上，抄得很大。','care'],['陪他看一下那捲帶子','他用小指頭把鬆掉的帶子捲緊，一圈，再一圈。','blank']]},
+ {x:'老范提著一台舊錄音機上來，後面拖了一條線，接到一個便當盒大小的鐵盒。\n\n「我自己做的，只傳得到這個頂樓。」他把收音機推過來。「你轉。我手會抖。」',fin:1}];
+const ROOF=[{k:'door',w:18,y:96,l:'下樓回家'},{k:'fan',w:247,y:92,l:'老范',on:()=>!S.fanDone},{k:'radio',w:292,y:98,l:'轉收音機',on:()=>!S.fmDone},{k:'star',w:352,y:88,l:'看星星',on:()=>!S.starDone},{k:'fw',w:408,y:88,get l(){return YEND?'跨年倒數':'河對岸的煙火'},on:()=>!S.fwDone&&(YEND||S.day>=5)}];
+const CLW=[{w:126,c:'#a8a2bc',k:0},{w:152,c:'#c98f84',k:1},{w:178,c:'#8fa7c9',k:2}];
+function roof(){fadeTo(()=>{S.scene='roof';S.out={k:'roof',n:0};if(S.roofN!==S.day+S.id){S.roofN=S.day+S.id;S.fanDone=S.fmDone=S.starDone=S.fwDone=false;S.clo=[0,0,0]}
+  Object.assign(ST,{x:24,tg:null,act:null,dir:1,jy:0,vy:0,cam:-60,mv:false,lf:-1});RF.near=undefined;RF.fw=[];RF.cnt=0;MG.on=false;KEY.l=KEY.r=0;placeHS();hud();SND.amb('roof');sub('');roofIdle()})}
+function roofIdle(){if(!roofOn())return;MG.on=false;fmStop();show('頂樓・'+hh()+':00',S.ap<=0?'累了。下樓睡吧。':'風比樓下大。',[])}
+const roofBack=()=>[{l:'嗯',cls:'pri',fn:roofIdle}];
+const roofSpots=()=>ROOF.filter(q=>!q.on||q.on());
+function roofNear(){if(MG.on)return null;let b=null,bd=13;for(const q of roofSpots()){const d=Math.abs(q.w-ST.x);if(d<bd){bd=d;b=q}}
+  CLW.forEach((c,i)=>{const d=Math.abs(c.w-ST.x);if(!S.clo[i]&&d<10&&d<bd){bd=d;b={k:'clo',i,w:c.w,l:'收下來'}}});return b}
+function roofAct(){if(S.fadeT)return;if(MG.on==='star')return starHit();if(MG.on==='fw')return fwHit();if(MG.on)return;const q=roofNear();if(!q)return;KEY.l=KEY.r=0;SND.blip();
+  if(q.k==='door')return home();
+  if(q.k==='clo'){S.clo[q.i]=1;SND.tone(520+q.i*90,.03,.2);if(S.clo.every(Boolean)){stAdd(-8);sub('衣服收完了。曬過的味道，有一點像太陽。')}return}
+  if(q.k==='fw'){S.fwDone=1;RF.cnt=10;MG.on='fw';return show(YEND?'還有十秒':'河對岸有人在倒數','三樓的情侶、五樓的小孩、老范都上來了。\n\n跟著大家一起喊。',[{l:'10！',cls:'pri',fn:fwHit}])}
+  if(S.ap<=0)return show(q.l,'累了，今天先這樣。',roofBack());
+  if(q.k==='fan'){ST.dir=1;return fanTalk()};if(q.k==='radio')return fmStart(false);if(q.k==='star')return starStart()}
+/* 老范 */
+function fanTalk(){const o=roofLoad(),E=FAN[o.ep];
+  if(!E){S.fanDone=1;return show('老范','「來了喔。」他把另一張凳子往你這邊推。收音機停在 103.7，沙沙的。',[{l:'坐一下',s:'花費 1 精力',fn:()=>{spend('npc','care',1,'你在頂樓陪老范坐了一會兒。');show('老范','他說今天七樓的燈泡壞了，自己換好的。你說好厲害。「那是。」他說。',roofBack())}},{l:'跟他揮揮手',cls:'ghost',fn:roofIdle}])}
+  const mt=`<div class="meta">老范 ${o.ep+1} / ${FAN.length}</div>`;
+  if(E.fin)return show('老范',E.x,[{l:'接過收音機',cls:'pri',s:'花費 1 精力',fn:()=>fmStart(true)},{l:'等一下',cls:'ghost',fn:roofIdle}],mt);
+  show('老范',E.x,[...E.a.map(([l,r,tag])=>({l,s:'花費 1 精力',fn:()=>{const p=roofLoad();p.ep=o.ep+1;roofSave(p);S.fanDone=1;spend('npc',tag,1,'你在頂樓遇到了七樓的老范。'+OUTF[tag]);show('老范',r,roofBack(),mt)}})),{l:'點點頭，走開',cls:'ghost',fn:roofIdle}],mt)}
+/* 轉收音機：按住 ◀ ▶ 找台，停住就會鎖定 */
+function fmStart(w){MG.on='tune';RF.w=w;RF.hd=0;RF.lk=0;RF.f=w?98.2:88+Math.random()*18;KEY.l=KEY.r=0;RF.step=0;RF.nx=0;
+  show(w?'103.7':'轉收音機',w?'慢慢轉。他在旁邊看著。':'按住 ◀ ▶ 轉，聽到聲音就停下來。',w?[]:[{l:'不聽了',cls:'ghost',fn:roofIdle}]);
+  try{const ac=SND.ac;if(ac&&!RF.noise){const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(.7+.3*Math.sin(i*.0007));
+    const s=ac.createBufferSource(),g=ac.createGain(),q=ac.createBiquadFilter();s.buffer=b;s.loop=true;q.type='bandpass';q.frequency.value=2200;q.Q.value=.5;g.gain.value=0;s.connect(q);q.connect(g);g.connect(SND.master);s.start();RF.noise={g,q}}}catch(e){}}
+function fmStop(){if(RF.noise)RF.noise.g.gain.setTargetAtTime(0,SND.ac.currentTime,.15)}
+const fmList=()=>RF.w||roofLoad().ep>=5?[...FMST,FMW]:FMST;
+function fmTick(t,dt){const v=KEY.r-KEY.l;if(v){RF.hd+=dt;RF.f=Math.max(87.5,Math.min(108,RF.f+v*dt*.001*(.5+Math.min(3.2,RF.hd*.0022))));RF.lk=0}else RF.hd=0;
+  let b=null,bd=9;for(const s of fmList()){const d=Math.abs(s.f-RF.f);if(d<bd){bd=d;b=s}}
+  const c=Math.max(0,1-bd/.55);RF.cl=c;RF.bs=b;
+  if(RF.noise){const T=SND.ac.currentTime;RF.noise.g.gain.setTargetAtTime(.05*(1-c*.88),T,.05);RF.noise.q.frequency.setTargetAtTime(1500+900*Math.sin(RF.f*3),T,.05)}
+  if(c>.05&&t>RF.nx){RF.nx=t+260;const h=b.m[RF.step++%8];if(h)SND.tone(h,.05*c*c,.5)}
+  if(!v&&bd<.22){RF.f+=(b.f-RF.f)*Math.min(1,dt*.004);RF.lk+=dt;if(RF.lk>1100)fmLock(b)}else if(!v)RF.lk=0}
+function fmLock(b){MG.on=false;RF.bs=b;const o=roofLoad();SND.tone(1319,.02,.3);if(RF.noise)RF.noise.g.gain.setTargetAtTime(.006,SND.ac.currentTime,.3);RF.play=b;RF.pt=0;
+  const off=()=>{RF.play=null;roofIdle()};
+  if(b===FMW){const tx='女生的聲音，很近。\n\n「現在是兩點五十八分。還醒著的人，可以睡了。不想睡的，也沒關係。」\n\n停了一下。「老范，門不用留，我有帶鑰匙。」';
+    if(o.ep<5&&RF.w){o.ep=5;roofSave(o);S.fanDone=1;S.fmDone=1;spend('npc','honest',1,'頂樓的收音機裡，有人說：「不想睡的，也沒關係。」');
+      return show('103.7',tx,[{l:'把音量轉大一點',cls:'pri',fn:()=>{glimAdd(2,'103.7');show('老范','帶子轉到底，喀的一聲。\n\n「她每天最後都這樣講。」老范說。「我以為那是講給聽眾的。」\n\n他把帶子倒回去，從頭再放一次。',[{l:'一起聽',cls:'pri',fn:off}])}}])}
+    S.fmDone=1;return show('103.7',tx,[{l:'關小聲一點',cls:'pri',fn:off}])}
+  if(RF.w){RF.play=null;MG.on='tune';RF.lk=0;RF.f+=b.f<103?.6:-.6;return sub('老范搖搖頭。「不是這台。」')}
+  const k=String(b.f),n=o.st[k]||0;o.st[k]=n+1;roofSave(o);S.fmDone=1;if(b.f===94.7&&n%4===3)RF.blink=performance.now();
+  spend('out','blank',1,`你在頂樓收到了 ${b.f}。`);show(`${b.f}　${b.n}`,b.x[n%b.x.length],[{l:'聽完，關掉',cls:'pri',fn:off}],`<div class="meta">${Math.min(4,n+1)} / 4</div>`)}
+/* 自己連星座 */
+const starPos=q=>({x:q.x,y:q.y+Math.max(0,V.y0*.5+6)});
+function starStart(){MG.on='star';RF.link=[];RF.cur=RSTAR.findIndex(q=>q.b);RF.kp=0;starUI()}
+function starUI(){const n=RF.link.length;show('看星星',n?'':'把星星連起來。連成什麼都可以。',[...(n>=3?[{l:'畫好了',cls:'pri',fn:starName}]:[]),...(n?[{l:'退一步',cls:'ghost',fn:()=>{RF.link.pop();starUI()}}]:[]),{l:'不畫了',cls:'ghost',fn:roofIdle}])}
+function starHit(i=RF.cur){if(MG.on!=='star'||RF.link.length>=12)return;const L2=RF.link;if(L2[L2.length-1]===i)return;L2.push(i);RF.cur=i;SND.tone([523,587,659,784,880,1047][L2.length%6],.04,.9);const n=L2.length;if(n===1||n>=3||n===2)starUI()}
+function starMove(dx,dy){const a=RSTAR[RF.cur];let b=-1,bs=1e9;RSTAR.forEach((q,i)=>{if(i===RF.cur)return;const x=q.x-a.x,y=q.y-a.y,f=x*dx+y*dy,s=Math.abs(x*dy)+Math.abs(y*dx);if(f<=2)return;const c=f+s*2;if(c<bs){bs=c;b=i}});if(b>=0){RF.cur=b;SND.tone(1568,.008,.06)}}
+function starName(){const ideas=['加班的鯨魚','沒電的手機','隔壁的貓','湯匙','回家的路','只睡一下','曬衣架','媽媽的背影','末班車','飯糰'].sort(()=>Math.random()-.5).slice(0,3);MG.on='name';
+  const ok=v=>{const n=(v||$('#stn')?.value||'').trim().slice(0,10)||'沒有名字';const o=roofLoad();o.stars.push({n,p:RF.link.slice()});if(o.stars.length>24)o.stars.shift();roofSave(o);S.starDone=1;spend('out','write',1,`你替幾顆星星取了名字：「${n}」。`);SND.chime();RF.hi=performance.now();show(n+'座','明天上來，它還會在那裡。',roofBack())};
+  show('它叫什麼？','',[...ideas.map(l=>({l,chip:1,fn:()=>ok(l)})),{l:'就叫這個',cls:'pri',fn:()=>ok()}],'<input id="stn" maxlength="10" placeholder="自己取一個" autocomplete="off" style="width:100%;margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:inherit;font:inherit">')}
+/* 倒數 */
+const nxx=()=>53+(RF.f-87.5)/20.5*144;
+function burst(x,y,c,n=26,s=1){if(RF.fw.length>420)return;const r=Math.random()<.35;for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.1,v=(r?1:.35+Math.random()*.75)*.04*s;RF.fw.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c,l:1,d:.00055+Math.random()*.0004})}
+  SND.tone(70,.12,.5);for(let i=0;i<4;i++)setTimeout(()=>SND.tone(1800+Math.random()*1500,.006,.05),180+i*60)}
+const FWC=['#ffd27a','#ff8a8a','#8ad0ff','#b8ff9a','#e0a0ff','#fff2d8'];
+function fwHit(){if(MG.on!=='fw'||RF.cnt<=0||(RF.ft&&performance.now()-RF.ft<260))return;RF.ft=performance.now();RF.cnt--;const n=RF.cnt;SND.tone(440+(10-n)*36,.06,.25);bub(125+(n%2?-30:30),86-n,(n+1)+'！');
+  if(n>0){show(YEND?'還有'+'零一二三四五六七八九十'[n]+'秒':'倒數','',[{l:n+'！',cls:'pri',fn:fwHit}]);return}
+  MG.on='boom';RF.boom=performance.now();RF.nb=0;show(YEND?'新年快樂':'砰','',[]);stAdd(-14);glimAdd(1,'煙火');
+  setTimeout(()=>{if(roofOn())show(YEND?'新年快樂':'煙火',YEND?'五樓的小孩問老范，去年的煙火跟今年的一樣嗎。\n\n「不一樣。」老范說。「去年我沒上來。」':'小孩說下次要自己數到一百。大家都說好。',[{l:'再看一下',cls:'pri',fn:()=>{S.log.push({kind:'out',tag:'city',w:0,frag:'頂樓上，一群不熟的人一起數到了零。'});roofIdle()}}])},6500)}
+window.addEventListener('keydown',e=>{if(!roofOn()||!MG.on||e.target.closest&&e.target.closest('input,textarea'))return;const k=e.key;
+  if(MG.on==='star'){const m={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[k];
+    if(m){e.preventDefault();e.stopImmediatePropagation();if(document.activeElement)document.activeElement.blur();starMove(...m)}
+    else if(k==='e'||k==='E'||((k===' '||k==='Enter')&&!e.target.closest('button'))){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)starHit()}}
+  else if(MG.on==='fw'&&(k==='e'||k==='E'||k===' '||k==='Enter')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fwHit()}
+  else if(MG.on==='tune'&&/^(Arrow(Left|Right)|[adAD])$/.test(k)){e.preventDefault();e.stopImmediatePropagation();KEY[/Left|a/i.test(k)&&!/Right/.test(k)?'l':'r']=1}},true);
+stage.addEventListener('pointerdown',e=>{if(!roofOn()||MG.on!=='star'||e.target.closest('button,input'))return;const r=stage.getBoundingClientRect(),X=(e.clientX-r.left-L.ox)/(4*L.s),Y=(e.clientY-r.top-L.oy)/(4*L.s);
+  let b=-1,bd=16;RSTAR.forEach((q,i)=>{const p=starPos(q),d=Math.hypot(p.x-X,p.y-Y);if(d<bd){bd=d;b=i}});if(b>=0)starHit(b)});
+function drawStars(t){const o=RF.sc||(RF.sc=roofLoad().stars),st=MG.on==='star';
+  const line=(p,a,k=1)=>{for(let i=1;i<p.length;i++){const A=starPos(RSTAR[p[i-1]]),B=starPos(RSTAR[p[i]]);ln(A.x,A.y,B.x,B.y,`rgba(190,215,255,${a})`)}if(k)for(const i of p){const A=starPos(RSTAR[i]);light(A.x,A.y,6,'#bcd4ff',a*.6)}};
+  if(!st)o.slice(-5).forEach((c,i,a)=>{const nw=i===a.length-1&&RF.hi&&t-RF.hi<6000;line(c.p,nw?.8:.2+.08*Math.sin(t*.001+i*2))});
+  RSTAR.forEach((q,i)=>{const p=starPos(q),tw=.55+.45*Math.sin(t*.0016+q.p);if(p.x<V.x0)return;light(p.x,p.y,q.b?6:4,'#cfe0ff',(q.b?.35:.16)*tw+(st?.15:0));R(p.x,p.y,1,1,`rgba(255,252,240,${(.5+.5*tw).toFixed(2)})`);if(q.b||st){const a=(.35*tw+(st?.2:0)).toFixed(2);R(p.x-1,p.y,3,1,`rgba(220,232,255,${a})`);R(p.x,p.y-1,1,3,`rgba(220,232,255,${a})`)}});
+  if(st){line(RF.link,.85);const c=starPos(RSTAR[RF.cur]),r=5+Math.round(Math.sin(t*.006));for(const [a,b] of [[-r,-r],[r,-r],[-r,r],[r,r]]){R(c.x+a-(a>0?1:0),c.y+b,2,1,'#ffd9a0');R(c.x+a,c.y+b-(b>0?1:0),1,2,'#ffd9a0')}}}
+function sceneRoof(t,dt){const W=V.x1-V.x0,tn=MG.on==='tune',sm=MG.on==='star';
+  if(!MG.on||tn||MG.on==='fw')stepWalk(ST,dt,12,424,.07);else ST.mv=false;if(tn)fmTick(t,dt);
+  if(sm){const v=KEY.r-KEY.l;if(v&&v!==RF.kp)starMove(v,0);RF.kp=v}
+  if(RF.play&&t>RF.nx){RF.nx=t+320;const h=RF.play.m[RF.step++%8];if(h){SND.tone(h,.028,.7);if(RF.step%4===1)SND.tone(h/2,.02,1.1)}}
+  RF.up+=((sm?30:0)-RF.up)*Math.min(1,dt*.004);const up=Math.round(RF.up);
+  ST.cam+=(Math.round(ST.x-125)-ST.cam)*Math.min(1,dt*.006);const cam=Math.round(ST.cam);
+  ctx.drawImage(dgrad(W,122-V.y0+up,['#070a24','#0e1440','#232458','#4a3468','#7a4a68']),V.x0,V.y0);
+  {const mx=V.x1-34;light(mx,12,22,'#ffeccc',.25);circ(mx,12,5,'#fff4dc');circ(mx+2,11,4,'#10163f')}
+  for(let i=0;i<40;i++){const x=V.x0+hash(i*2.9)*W,y=V.y0+hash(i*4.7)*(90-V.y0);R(x,y,1,1,`rgba(200,210,255,${(.12+.12*Math.sin(t*.001+i)).toFixed(2)})`)}
+  drawStars(t);
+  // 煙火
+  if(RF.boom&&t-RF.boom<6000&&t>RF.nb){RF.nb=t+170+Math.random()*200;burst(V.x0+30+Math.random()*(W-60),V.y0*.4+14+Math.random()*42,pick(FWC),46,1.25);if(Math.random()<.5)burst(V.x0+30+Math.random()*(W-60),V.y0*.4+14+Math.random()*42,pick(FWC),24,.7)}
+  if(MG.on==='fw'&&RF.cnt<10&&RF.ft&&RF.ft!==RF.fl){RF.fl=RF.ft;burst(60+Math.random()*130,24+Math.random()*30,pick(FWC),26,.8)}
+  if(RF.fw.length){let g=0;for(const p of RF.fw){p.l-=p.d*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy=p.vy*.985+.00001*dt;if(p.l<=0)continue;g+=p.l;const [r,gg,b]=hx(p.c);const z=p.l>.45?2:1;R(p.x,p.y,z,z,`rgba(${r},${gg},${b},${Math.min(1,p.l*1.5).toFixed(2)})`);R(p.x-p.vx*90,p.y-p.vy*90,1,1,`rgba(${r},${gg},${b},${(p.l*.4).toFixed(2)})`)}RF.fw=RF.fw.filter(p=>p.l>0);light(125,40,150,'#ffcfa0',Math.min(.22,g*.0022))}
+  layer(FAR,.06,cam,(b,s)=>{const h=Math.round(b.h*.62),top=118-h+up;R(s,top,b.w,h+14,'#1c1c48');for(const q of b.win||[])if(q.r>.6&&q.y<h)R(s+q.x,top+q.y,1,1,q.r>.85?'#cfe0ff':'#d8a870')});
+  haze(112+up,8,'#8a6ab0',.1,t,5);
+  layer(MID,.16,cam,(b,s)=>{const h=Math.round(b.h*.5),top=122-h+up;R(s,top,b.w,h+10,'#12122e');R(s,top,b.w,1,'#2a2a52');for(const q of b.win)if(q.r>.45&&q.y<h)R(s+q.x,top+q.y,2,2,q.r>.8?'#ffe0a0':'#b07a58')});
+  {const bk=RF.blink&&t-RF.blink<9000,on=bk?Math.floor((t-RF.blink)/420)%3!==1:1;if(on){R(96,100+up,4,4,'#ffe9b0');light(98,102+up,bk?14:6,'#ffd890',bk?.6:.2)}}
+  // 女兒牆與地板
+  R(V.x0,112+up,W,3,'#6a6078');R(V.x0,112+up,W,1,'#8a7e94');R(V.x0,115+up,W,14,'#453c56');for(let x=Math.floor((cam+V.x0)/30)*30;x-cam<V.x1;x+=30)R(x-cam,115+up,1,14,'#3a3249');
+  ctx.drawImage(dgrad(W,Math.max(2,V.y1-129),['#4a4058','#382f48','#241d32']),V.x0,129+up);
+  for(let x=Math.floor((cam+V.x0)/22)*22;x-cam<V.x1;x+=22)for(let j=0;j<4;j++)R(x-cam+j*5,134+j*11+up,11,1,'rgba(20,14,34,.35)');
+  const X=w=>w-cam;ctx.save();ctx.translate(0,up);
+  // 樓梯間
+  {const x=X(-46);R(x,74,50,55,'#57495f');R(x,74,50,2,'#7a6a80');R(x-2,71,54,4,'#3c3248');box(x+40,92,0,0,'#000');R(x+30,90,16,39,'#2a2234');R(x+32,92,12,37,'#e8b878');R(x+32,92,12,12,'#f8d8a0');light(X(0),112,36,'#ffcf90',.3);R(x+42,110,1,3,'#6a4a30')}
+  // 花盆
+  for(const [w,h,c] of [[54,9,'#4a7a54'],[66,14,'#3c6a4c'],[79,7,'#5a8a5a']]){const x=X(w);R(x-5,122,10,8,'#a0603e');R(x-5,122,10,2,'#c07a50');for(let i=0;i<7;i++)R(x-5+i*1.5+Math.sin(t*.0013+i+w)*1,122-h+Math.abs(i-3)*2,1,h-Math.abs(i-3)*2,c);if(w===66)for(let i=0;i<3;i++)circ(x-3+i*3,109+i%2*3,1,'#f0a0a8')}
+  // 曬衣繩
+  {const a=X(108),b=X(198);R(a,78,2,51,'#8a8298');R(b,78,2,51,'#8a8298');for(let x=a;x<b;x++)R(x,80+Math.round(Math.sin((x-a)/90*3.14)*2),1,1,'#c8c0d4');
+   CLW.forEach((c,i)=>{if(!S.clo||S.clo[i])return;const x=X(c.w),s=Math.sin(t*.0022+i*1.3)*2.5;for(let y=0;y<24;y++){const o=Math.round(s*y/24),w=c.k===0?18:y<7?20:13;R(x-w/2+o,82+y,w,1,y%6===5?dk(c.c,.12):c.c);R(x-w/2+o,82+y,1,1,dk(c.c,.25))}R(x-5,80,2,4,'#f0c060');R(x+4,80,2,4,'#f0c060')})}
+  // 水塔、天線、老范、收音機
+  {const x=X(226);R(x-13,78,26,40,'#8d95a5');R(x-13,78,5,40,'#6c7486');R(x+6,78,3,40,'#b4bcc8');R(x-15,75,30,4,'#a4acba');R(x-11,118,3,11,'#4a4456');R(x+8,118,3,11,'#4a4456');for(let y=84;y<116;y+=8)R(x-13,y,26,1,'#6c7486')}
+  {const x=X(303);R(x,70,1,58,'#9a92a8');R(x-9,74,19,1,'#b8b0c4');R(x-6,79,13,1,'#b8b0c4');R(x-4,84,9,1,'#b8b0c4');R(X(284),118,18,11,'#6a4a3a');R(X(284),118,18,1,'#8a6248');
+   const r=X(286);R(r,109,14,9,'#7a3a34');R(r,109,14,1,'#a85a4c');R(r+1,111,6,5,'#d8c8a8');R(r+9,111,4,2,tn||RF.play?'#ffe0a0':'#5a4a40');R(r+13,101,1,8,'#c8c8d0');if(tn||RF.play)light(r+11,112,16,'#ffcf80',.4)}
+  {const ep=RF.ep||0;personF(X(262),129,{sit:1,coat:'#5c6a58',hair:'#d4d0cc',pants:'#3a3630'});R(X(256),121,13,8,'#4a7ac0');if(ep>=1){R(X(272),122,9,2,'#c85a4a');R(X(273),124,1,6,'#a8443a');R(X(279),124,1,6,'#a8443a')}}
+  light(X(262),106,44,'#ffcf90',.16);
+  // 看星星的躺椅
+  {const x=X(352);ln(x-12,128,x+10,119,'#c8b088');ln(x-12,127,x+10,118,'#e0cca0');ln(x-12,124,x-20,108,'#e0cca0');R(x-8,125,1,5,'#8a7250');R(x+6,121,1,9,'#8a7250')}
+  // 倒數的鄰居
+  if(ROOF[4].on()||MG.on==='fw'||MG.on==='boom'||RF.boom&&S.fwDone){const j=MG.on==='boom'||MG.on==='fw'&&RF.ft&&t-RF.ft<200?2:0;person(X(388),133-j,{coat:'#b86a7a',hair:'#3a2420',long:1});person(X(398),133,{coat:'#4a6a8a',hair:'#1e1a22'});ctx.save();ctx.translate(X(424),134-j);ctx.scale(.68,.68);person(0,0,{dir:-1,coat:'#e0b04a',hair:'#2a2030',hold:MG.on==='boom'?1:0});ctx.restore()}
+  if(S.rain)for(let i=0;i<40;i++){const x=V.x0+hash(i*3.3)*W,y=V.y0+((hash(i*7.1)*300+t*.16)%(V.y1-V.y0));R(x,y,1,4,'rgba(170,190,230,.22)')}
+  if(!MG.on){for(const q of roofSpots()){const x=X(q.w),y=q.y-10+Math.sin(t*.004+q.w)*2,a=RF.near===q.k?.7:.4;if(x<V.x0-10||x>V.x1+10)continue;light(x,y,9,'#fff0a0',a);R(x,y-2,1,5,`rgba(255,244,192,${a+.2})`);R(x-2,y,5,1,`rgba(255,244,192,${a+.2})`)}}
+  const px=X(ST.x),mv=ST.mv,f=mv?Math.floor(ST.x/4)%4:1;if(mv&&f!==ST.lf&&(f===0||f===2))SND.step();ST.lf=f;
+  ell(px,138,5,1,'rgba(0,0,0,.3)');person(px,138-Math.round(ST.jy||0),{walk:mv&&!ST.jy,f,dir:ST.dir,...me()});ctx.restore();
+  if(tn||RF.play){const x=45,y=30;R(x-2,y-2,164,38,'#1a1018');R(x,y,160,34,'#5a2c2a');R(x,y,160,1,'#8a4a40');R(x+5,y+5,150,16,'#9c7c50');light(nxx(),y+13,26,'#ffd890',.35);
+    for(let i=0;i<=40;i++){const q=x+8+i*3.6;R(q,y+5,1,i%4?3:6,'#4a3020')}[88,92,96,100,104].forEach(n=>ptxt(String(n),x+8+(n-87.5)/20.5*144-(n>99?5:3),y+14,'#3a2418'));
+    const nx=x+8+(RF.f-87.5)/20.5*144;R(nx,y+3,1,20,'#e0402a');for(let i=0;i<12;i++)R(x+8+i*5,y+26,3,4,i<Math.round((RF.play?1:RF.cl||0)*12)?'#ffca60':'#3a1c1a');const a=RF.f*2;circ(x+142,y+27,5,'#2a1614');R(x+142+Math.cos(a)*3,y+27+Math.sin(a)*3,1,1,'#f0dcae')}
+  const n=roofNear(),nk=MG.on?'mg'+MG.on:(n?n.k+(n.i??''):null);if(nk!==RF.near){RF.near=nk;RF.ep=roofLoad().ep;RF.sc=null;pact.textContent=sm?'連起來':MG.on==='fw'?'喊':n?n.l:'E';pact.classList.toggle('off',!(n||sm||MG.on==='fw'))}}
+SCN.roof=sceneRoof;
+{const _nb=notebook;notebook=function(){_nb();const o=roofLoad(),k=Object.values(o.st).reduce((a,b)=>a+Math.min(4,b),0);if(!o.ep&&!k&&!o.stars.length)return;const c=$('#panel .ch');if(c)c.insertAdjacentHTML('beforebegin',`<div class="meta">頂樓　老范 ${Math.min(5,o.ep)}/5・電台 ${k}/16${o.stars.length?'<br>'+o.stars.slice(-8).map(s=>'✦ '+esc(s.n)).join('　'):''}</div>`)}}
+if(window.__cg)Object.assign(window.__cg,{roof,RF,roofAct,roofLoad,roofSave,starHit,fwHit,KEY,starName,idle,notebook,cope});
 /* v21 大進化：週日章節（三條路線）＋一週回顧＋下一週的願望＋PWA */
 (()=>{const SUN={log:[],route:null};const WISH={rest:{l:'早點睡',d:'下一週每晚壓力 −5'},energy:{l:'留點力氣給自己',d:'下一週週一、週三精力 +1'},bright:{l:'多看看身邊的光',d:'下一週每晚多 2 盞微光'}};
 const nb=()=>{const N=npcLoad();return['conv','busk','stall'].filter(k=>(N[k]||0)>=2)};
