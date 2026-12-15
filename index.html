@@ -1181,7 +1181,7 @@ function drawRoom(t){
 function sceneRoom(t,dt){
   S.night+=(((hh()-20)/4)-S.night)*.02;S.clk+=(hh()-S.clk)*.03;
   for(const d of RAIN){d.y+=d.v*dt;d.x-=d.v*dt*.2;if(d.y>72){d.y=15+Math.random()*6;d.x=100+Math.random()*70}}
-  drawRoom(t);drawMess(t);drawMail(t);
+  drawRoom(t);drawMess(t);drawMail(t);try{catDraw(t,dt)}catch(e){}
   if(roomOn()){if(!document.body.classList.contains('typing'))stepWalk(PW,dt,12,240,.06*(S.st>=80?.7:S.st>=55?.85:1));markNear();
     const f=PW.mv?Math.floor(PW.x/3)%4:1;if(PW.mv&&f!==PW.lf&&(f===0||f===2))SND.step();PW.lf=f;
     ell(PW.x,FLOOR,10-Math.min(5,(PW.jy||0)/2),2,'rgba(10,6,16,.32)');ctx.save();ctx.translate(Math.round(PW.x),FLOOR-Math.round(PW.jy||0));ctx.scale(2,2);person(0,0,{...me(),bag:0,walk:PW.mv&&!PW.jy,f,dir:PW.dir});ctx.restore()}
@@ -1193,7 +1193,7 @@ function sceneRoom(t,dt){
     const near=Math.max(0,1-Math.hypot(p.x-49,p.y-114)/105),a=(.12+.65*near)*(.5+.5*Math.sin(t*.002+p.p));if(a>.12)R(p.x,p.y,1,1,`rgba(255,214,168,${a.toFixed(2)})`)}
   if(S.id&&S.st>=55)R(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0,`rgba(40,14,34,${((S.st-50)/50*.18).toFixed(3)})`);
   ctx.save();ctx.translate(0,7);drawDaily(t);ctx.restore();darkRoom(t);roomGlims(t);
-  if(S.id&&!S.ended)for(const h of HS){if(h.k!=='bed'&&h.k!=='mail'&&S.ap<=0)continue;if(hsHide(h))continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
+  if(S.id&&!S.ended)for(const h of HS){if(h.k==='cat')continue;if(h.k!=='bed'&&h.k!=='mail'&&S.ap<=0)continue;if(hsHide(h))continue;const [x,y]=h.p();light(x/4,y/4,15,'#ffc496',.1+.07*Math.sin(t*.0022+x))}
 }
 
 /* ================= 共用：畫面字幕、同事對話泡泡、多邊形、半身像 ================= */
@@ -1584,7 +1584,7 @@ function hubBack(){return[{l:S.ap>0?'繼續走走':'走回家',cls:'pri',fn:()=>
 function stopAct(h){if(!hubOn())return;
   if(h.k==='home')return home();
   if(S.hubDone[h.k])return show(h.l,'剛剛來過了。',hubBack());
-  if(h.free){S.hubDone[h.k]=1;posHub();return show('自動販賣機','機器嗡嗡響，旁邊蹲著一隻黑貓。',[
+  if(h.free){S.hubDone[h.k]=1;posHub();return catStreet();show('自動販賣機','機器嗡嗡響，旁邊蹲著一隻黑貓。',[
     {l:'投一罐熱可可，握在手裡',s:'不花精力',fn:()=>show('熱可可','罐子燙手，你換了兩次手才拿穩。走回去的路上，手一直是熱的。',hubBack())},
     {l:'蹲下來，跟貓對看',s:'不花精力',fn:()=>{bub(95,110,'喵。');show('黑貓','牠盯著你看了很久，最後慢慢眨了一下眼睛。聽說那是貓在說「我不討厭你」。',hubBack())}},
     {l:'只是經過',cls:'ghost',fn:()=>hubIdle()}])}
@@ -1826,7 +1826,7 @@ function layout(){
 }
 function buildHS(){const L2=hubOn()?HUB:HS;PW.near=null;hsBox.innerHTML=L2.map((h,i)=>`<button class="hs" type="button" data-k="${h.k}" aria-label="${h.l}"><span class="dot"></span><span class="lb">${h.l}</span></button>`).join('');placeHS();}
 function placeHS(){const hub=hubOn();document.body.classList.toggle('walk',!!(hub||S.scene==='room'));hsBox.style.display=S.scene==='room'||hub?'':'none';if(hub)return posHub();
-  hsBox.querySelectorAll('.hs').forEach(b=>{const h=HS.find(q=>q.k===b.dataset.k);if(!h)return;const [x,y]=h.p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&h.k!=='bed'&&h.k!=='mail');b.style.display=hsHide(h)?'none':''})}
+  hsBox.querySelectorAll('.hs').forEach(b=>{const h=HS.find(q=>q.k===b.dataset.k);if(!h)return;const [x,y]=h.p();b.style.left=(L.ox+x*L.s)+'px';b.style.top=(L.oy+y*L.s)+'px';b.disabled=!S.id||S.ended||(S.ap<=0&&h.k!=='bed'&&h.k!=='mail'&&h.k!=='cat');b.style.display=hsHide(h)?'none':''})}
 function posHub(){hsBox.querySelectorAll('.hs').forEach(b=>{const h=HUB.find(q=>q.k===b.dataset.k);if(!h)return;const sx=h.w-ST.cam,vis=(!h.on||h.on())&&sx>V.x0-10&&sx<V.x1+10;
   b.style.display=vis?'':'none';if(!vis)return;b.style.left=(L.ox+sx*4*L.s)+'px';b.style.top=(L.oy+h.y*4*L.s)+'px';b.classList.toggle('done',!!S.hubDone[h.k]);b.disabled=S.ap<=0&&!h.free&&h.k!=='home'})}
 hsBox.addEventListener('click',e=>{const b=e.target.closest('.hs');if(b){SND.blip();walkTo(b.dataset.k)}});
@@ -1877,6 +1877,7 @@ function go(k){
   if(!S.id||S.ended)return;
   if(k==='bed')return bed();
   if(k==='mail')return mail();
+  if(k==='cat')return catAct();
   if(S.ap<=0)return idle();
   if(evReady())return event();
   ({desk,kitchen,phone,window:win,out:goOut,daily:dailyEv})[k]();
@@ -1978,7 +1979,7 @@ function wallSay(){let md='tired';const mm=()=>`<div class="chips" style="margin
   panel.querySelector('.chips').addEventListener('click',e=>{const c=e.target.closest('[data-wm]');if(!c)return;md=c.dataset.wm;panel.querySelectorAll('[data-wm]').forEach(x=>x.classList.toggle('on',x===c))})}
 /* ================= 門縫的信：每晚一封陌生人的心事，回信之後隔天會有回音 ================= */
 const MAILK='cityGlimmer.mail.v1';
-const hsHide=h=>(h.k==='daily'&&S.dailyDone)||(h.k==='mail'&&S.mailDone);
+const hsHide=h=>(h.k==='daily'&&S.dailyDone)||(h.k==='mail'&&S.mailDone)||(h.k==='cat'&&!catLoad().home);
 function mailLoad(){try{return JSON.parse(localStorage.getItem(MAILK))||{}}catch(e){return{}}}
 function mailSave(o){try{localStorage.setItem(MAILK,JSON.stringify(o))}catch(e){}}
 const LOCAL_MAIL=['今天在公司廁所哭了五分鐘，出來補了妝，繼續開會。不知道有沒有人看出來。','搬來台北第三年，週末還是約不到人。不是沒有朋友，是大家都好忙。','我媽住院了，我每天下班先去醫院再回家。今天她問我有沒有吃飯，我說有。其實沒有。','面試又沒上，第十二家了。我開始懷疑是不是我哪裡有問題。','今天終於跟主管說了「不行」。說完腿一直抖，可是他好像也沒怎樣。','室友搬走了，房間突然好安靜。原來我那麼習慣隔壁有人在講電話。','加班到十一點，走出公司看到月亮很圓，拍了一張，不知道要傳給誰。','小孩今天說「媽媽你不要再看手機了」。我放下手機，然後不知道要跟她說什麼。','分手兩個月了，買飲料的時候還是會想點兩杯。','今天什麼事都沒發生，可是就是很累。這樣也可以累嗎？','爸爸傳了一張他自己煮的晚餐照片，什麼字都沒打。我看了很久。','明天要去辭職。信寫好了，放在包包裡，已經放了兩個禮拜。'];
@@ -2123,6 +2124,68 @@ const PLANT_T=['你把杯子裡剩的水倒進小盆子。土是乾的，水一�
 function plantLoad(){try{return JSON.parse(localStorage.getItem('cityGlimmer.plant.v1'))||{n:0}}catch(e){return{n:0}}}
 function waterPlant(){const p=plantLoad();p.n=Math.min(PLANT_T.length,(p.n||0)+1);try{localStorage.setItem('cityGlimmer.plant.v1',JSON.stringify(p))}catch(e){}S.watered=true;SND.tone(660,.03,.5);
   show('窗台・小盆栽',PLANT_T[p.n-1],[{l:'回到窗邊',cls:'pri',fn:()=>win()}],`<div class="meta">每晚可以澆一次・不花精力${p.n>=PLANT_T.length?'・已經開花了':'・第 '+p.n+' 次'}</div>`)}
+/* ================= v23 巷口的貓：街上餵牠→跟回家→房間裡陪你 ================= */
+const CATK='cityGlimmer.cat.v1';
+let CATC=null;function catLoad(){if(CATC)return CATC;try{CATC=JSON.parse(localStorage.getItem(CATK))}catch(e){}return CATC=CATC||{fed:0,home:0,name:'',pets:0}}
+function catSave(c){CATC=c;try{localStorage.setItem(CATK,JSON.stringify(c))}catch(e){}}
+{const _nn=newNight;newNight=function(...a){const r=_nn.apply(this,a);Object.assign(S,{catPet:0,catFood:0,catFedT:0,catSaid:0,catDay:0});CAT.near=0;return r}}
+const CATN=()=>catLoad().name||'小黑';
+const CAT={x:205,y:122,pose:'sleep',dir:-1,tg:null,ph:'rest',t:9e3,jt:0,jy0:0,jy1:0,jx0:0,blink:0,near:0,hsT:0};
+function catSpots(){const b=bedBox();return{bed:{x:Math.round((b.x+b.w*.72)/4),y:122,pose:'sleep'},sill:{x:147,y:72,pose:'sit'},sofa:{x:141,y:141,pose:'loaf'},rug:{x:95+Math.random()*60,y:FLOOR,pose:Math.random()<.5?'sit':'loaf'}}}
+function catPurr(d=2.2){try{SND.unlock();const ac=SND.ac;if(!ac)return;const t=ac.currentTime,n=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=n.getChannelData(0);let l=0;for(let i=0;i<a.length;i++){l=(l+.04*(Math.random()*2-1))/1.04;a[i]=l*4}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),am=ac.createGain(),o=ac.createOscillator(),og=ac.createGain();s.buffer=n;f.type='lowpass';f.frequency.value=320;o.frequency.value=24;og.gain.value=.5;am.gain.value=.5;o.connect(og).connect(am.gain);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.4);g.gain.linearRampToValueAtTime(0,t+d);s.connect(f).connect(am).connect(g).connect(ac.destination);s.start(t);o.start(t);s.stop(t+d);o.stop(t+d)}catch(e){}}
+function catMeow(){try{SND.unlock();const ac=SND.ac;if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(520,t);o.frequency.linearRampToValueAtTime(780,t+.18);o.frequency.linearRampToValueAtTime(460,t+.5);
+  f.type='bandpass';f.frequency.value=1100;f.Q.value=2.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.06);g.gain.linearRampToValueAtTime(0,t+.55);o.connect(f).connect(g).connect(ac.destination);o.start(t);o.stop(t+.6)}catch(e){}}
+function catDraw(t,dt){const c=catLoad();if(!c.home||!S.id||S.scene!=='room')return;if(!S.catDay){S.catDay=1;c.days=(c.days||0)+1;catSave(c)}
+  const sp=catSpots(),stress=S.st>=55;
+  // 決定下一個去處
+  if(CAT.ph==='rest'){CAT.t-=dt;if(stress&&!CAT.near&&!MG.on){CAT.near=1;CAT.t=0}
+    if(CAT.t<=0){let k;if(CAT.near&&stress){k={x:Math.max(14,Math.min(236,PW.x+(PW.x>120?-16:16))),y:FLOOR,pose:'sit'};if(!S.catSaid){S.catSaid=1;setTimeout(()=>sub(CATN()+'走過來，在你腳邊坐下。'),900)}}
+      else{const ks=['bed','bed','sill','sofa','rug'];k=sp[ks[Math.floor(Math.random()*ks.length)]]}
+      CAT.dest=k;CAT.t=14e3+Math.random()*16e3;
+      if(Math.abs(CAT.y-FLOOR)>1){CAT.ph='jump';CAT.jt=0;CAT.jx0=CAT.x;CAT.jy0=CAT.y;CAT.jy1=FLOOR;CAT.jx1=CAT.x+(k.x>CAT.x?8:-8)}else CAT.ph='walk'}}
+  if(CAT.ph==='walk'){const d=CAT.dest.x-CAT.x;CAT.dir=Math.sign(d)||CAT.dir;if(Math.abs(d)<1.5){if(Math.abs(CAT.dest.y-FLOOR)>1){CAT.ph='jump';CAT.jt=0;CAT.jx0=CAT.x;CAT.jx1=CAT.dest.x;CAT.jy0=FLOOR;CAT.jy1=CAT.dest.y}else{CAT.ph='rest';CAT.pose=CAT.dest.pose}}else CAT.x+=Math.sign(d)*Math.min(Math.abs(d),.035*dt)}
+  if(CAT.ph==='jump'){CAT.jt+=dt/520;const k=Math.min(1,CAT.jt);CAT.x=CAT.jx0+(CAT.jx1-CAT.jx0)*k;CAT.y=CAT.jy0+(CAT.jy1-CAT.jy0)*k-Math.sin(k*Math.PI)*16;
+    if(k>=1){CAT.y=CAT.jy1;if(CAT.jy1===FLOOR&&CAT.dest&&Math.abs(CAT.dest.y-FLOOR)<=1&&Math.abs(CAT.dest.x-CAT.x)>1.5)CAT.ph='walk';else if(CAT.jy1===FLOOR&&CAT.dest&&Math.abs(CAT.dest.y-FLOOR)>1)CAT.ph='walk';else{CAT.ph='rest';CAT.pose=CAT.dest?CAT.dest.pose:'sit'}}}
+  if((CAT.hsT-=dt)<=0){CAT.hsT=250;try{placeHS()}catch(e){}}
+  // 畫
+  const B='#1b1722',H='#332c40',E=S.night>.5?'#f0e070':'#d8d070',x=Math.round(CAT.x),y=Math.round(CAT.y),d=CAT.dir<0?-1:1,mv=CAT.ph!=='rest';
+  const px=(dx,dy,w,h,col)=>R(d>0?x+dx:x-dx-w,y+dy,w,h,col);
+  ell(x,y,7,1.5,'rgba(10,6,16,.3)');
+  const bl=(t%4200)<140;
+  if(CAT.ph==='jump'){px(-6,-9,12,5,B);px(4,-13,6,5,B);px(4,-15,2,2,B);px(8,-15,2,2,B);px(8,-12,1,1,E);px(-9,-11,4,1,B);px(-5,-4,2,3,B);px(3,-4,2,3,B)}
+  else if(mv){const f=Math.floor(t/130)%2;px(-6,-9,12,5,B);px(-5,-9,8,1,H);px(5,-13,6,5,B);px(5,-15,2,2,B);px(9,-15,2,2,B);if(!bl)px(9,-12,1,1,E);px(11,-11,1,1,'#c07a8a');
+    px(-7,-13,1,5,B);px(-8,-14,1,2,B);for(const [lx,o] of [[-5,f],[-2,1-f],[3,f],[6,1-f]])px(lx,-4,1,4-o,B)}
+  else if(CAT.pose==='sleep'){const br=Math.sin(t*.002)*.6;ell(x,y-3-br*.5,8,3.6+br*.4,B);ell(x-1,y-4-br*.5,5,1.4,H);px(3,-7,5,4,B);px(4,-9,2,2,B);px(7,-9,1,2,B);px(5,-5,2,1,'#4a4258');px(-8,-2,10,1,B);
+    if(Math.floor(t/1600)%3===0){const z=(t%1600)/1600;R(x+(d>0?6:-8)+z*3,y-12-z*8,2,1,`rgba(230,230,255,${(1-z)*.7})`)}}
+  else if(CAT.pose==='loaf'){px(-6,-7,11,7,B);px(-5,-7,8,1,H);px(3,-11,6,5,B);px(3,-13,2,2,B);px(7,-13,2,2,B);if(!bl){px(4,-9,1,1,E);px(7,-9,1,1,E)}px(5,-8,1,1,'#c07a8a');px(-8,-2,4,2,B)}
+  else{const tw=Math.sin(t*.003);px(-5,-8,8,8,B);px(-4,-8,5,1,H);px(1,-11,4,8,B);px(0,-16,7,6,B);px(0,-18,2,2,B);px(5,-18,2,2,B);if(!bl){px(2,-14,1,1,E);px(5,-14,1,1,E)}px(4,-12,1,1,'#c07a8a');
+    px(-8,-2,4,2,B);px(-9,-4+Math.round(tw),1,3,B)}
+  if(CAT.purr>0){CAT.purr-=dt;const a=Math.min(1,CAT.purr/600);R(x-1,y-24-(1-a)*6,1,1,`rgba(255,170,190,${a})`);R(x+1,y-24-(1-a)*6,1,1,`rgba(255,170,190,${a})`);R(x-2,y-23-(1-a)*6,5,1,`rgba(255,170,190,${a})`);R(x-1,y-22-(1-a)*6,3,1,`rgba(255,170,190,${a})`);R(x,y-21-(1-a)*6,1,1,`rgba(255,170,190,${a})`)}}
+HS.push({k:'cat',get l(){return '貓・'+CATN()},get w(){return Math.round(CAT.x)},p:()=>[CAT.x*4,(CAT.y-14)*4]});
+const CAT_PET=['你的手放上去，牠就開始呼嚕。整個身體都在震，像一台很小的引擎。','牠把頭頂到你手心裡，要你再用力一點。','你摸到牠背上一塊有點打結的毛，輕輕幫牠理開。牠沒有躲。','牠翻過來露出肚子。你知道這是陷阱，還是摸了。被輕輕咬了一下，不痛。','牠的毛是熱的。你突然發現，今天一整天，這是你第一次覺得手是熱的。'];
+const CAT_SAD=['牠沒有要你說什麼，就靠在你腿邊，尾巴繞過來。','你把臉埋進牠的背。牠一動也不動，讓你埋。','牠用額頭撞了你一下，又一下。好像在說：我在。'];
+function catAct(){const c=catLoad(),n=CATN();catMeow();
+  const where=CAT.ph!=='rest'?'正在房間裡走來走去':CAT.pose==='sleep'?'在床上睡成一團':CAT.y<100?'坐在窗台上看外面':CAT.y<150?'窩在沙發上':'坐在地板上';
+  const opts=[];
+  if(!S.catPet)opts.push({l:'摸摸牠',s:'不花精力・會輕鬆一點',fn:()=>{S.catPet=1;c.pets=(c.pets||0)+1;catSave(c);CAT.purr=2400;catPurr();const sad=S.st>=55;stAdd(sad?-9:-5);
+    show(n,(sad?CAT_SAD:CAT_PET)[(c.pets-1)%(sad?CAT_SAD.length:CAT_PET.length)],[{l:'回到房間',cls:'pri',fn:()=>idle()}],`<div class="meta">${esc(n)}跟你住在一起的第 ${c.days||1} 晚・摸了 ${c.pets} 次</div>`)}});
+  if(!S.catFood)opts.push({l:'倒一點飼料',s:'不花精力',fn:()=>{S.catFood=1;SND.tone(880,.02,.2);show(n,pick(['飼料倒進碗裡的聲音一響，牠就從房間另一頭跑過來了。','牠吃得很專心，吃完舔了舔嘴，又去喝水。你看著牠吃，自己也想起來今天還沒好好吃飯。','牠吃到一半抬頭看你，好像在確認你還在。']),[{l:'回到房間',cls:'pri',fn:()=>idle()}])}});
+  opts.push({l:'跟牠說說今天',s:'不花精力',fn:()=>show(n,S.st>=55?'你說了很多。說到一半聲音有點抖。牠一直看著你，眼睛慢慢眨了一下。\n\n貓聽不懂。可是有人聽著，就好一點。':'你說今天的事。說公車、說午餐、說那個討厭的會議。牠打了一個大呵欠。\n\n好吧，聽起來是真的很無聊。',[{l:'回到房間',cls:'pri',fn:()=>idle()}])});
+  opts.push({l:'讓牠待著就好',cls:'ghost',fn:()=>idle()});
+  show('貓・'+n,`${n}${where}。`,opts)}
+function catStreet(){const c=catLoad();
+  if(c.home)return show('自動販賣機',`機器嗡嗡響。旁邊那塊紙箱空空的。\n\n${CATN()}現在大概睡在你的床上。`,hubBack());
+  const t=c.fed<=0?'機器嗡嗡響，旁邊的紙箱裡蹲著一隻黑貓。':c.fed===1?'黑貓又在紙箱裡。看到你，牠沒有跑。':'黑貓已經在等了。牠從紙箱裡走出來，坐在你腳邊。';
+  const o=[{l:'投一罐熱可可，握在手裡',s:'不花精力',fn:()=>show('熱可可','罐子燙手，你換了兩次手才拿穩。走回去的路上，手一直是熱的。',hubBack())}];
+  if(!S.catFedT)o.push({l:c.fed<2?'分牠一點口袋裡的小魚乾':'蹲下來，問牠要不要跟你回家',s:'不花精力',fn:()=>{S.catFedT=1;catMeow();
+    if(c.fed<2){c.fed++;catSave(c);bub(95,110,'喵。');return show('黑貓',c.fed===1?'牠聞了很久，等你退後一步才吃。吃完盯著你看，慢慢眨了一下眼睛。\n\n聽說那是貓在說「我不討厭你」。':'這次牠吃完，用頭蹭了一下你的鞋。你要走的時候，牠跟了幾步，又停下來看你。',hubBack())}
+    show('黑貓','你蹲下來，把手伸過去。牠聞了聞，用臉頰蹭你的手指，然後就不走了。\n\n你走一步，牠跟一步。走到公寓門口，牠坐下來，抬頭看你。',[],`<div class="meta">幫牠取個名字吧</div><input id="catN" maxlength="6" placeholder="小黑" style="font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #555;background:#1b1824;color:#eee;width:60%;margin:6px 0 10px"><div><button type="button" class="btn pri" id="catOk">帶牠回家</button></div>`);
+    setTimeout(()=>{const b=$('#catOk'),i=$('#catN');if(!b)return;i.focus();const ok=()=>{c.name=(i.value||'').trim().slice(0,6)||'小黑';c.home=1;c.days=0;catSave(c);CAT.x=PW.x;CAT.y=FLOOR;CAT.ph='rest';CAT.pose='sit';CAT.t=4000;
+      show(c.name,`${c.name}跟著你上樓。進門以後，牠把整間房間聞了一遍，最後跳上你的床，好像本來就住在這裡。`,[{l:'好，那就這樣',cls:'pri',fn:()=>home()}])};b.onclick=ok;i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')ok()}},50)}});
+  o.push({l:'只是經過',cls:'ghost',fn:()=>hubIdle()});
+  show('自動販賣機',t,o)}
 function drawPlant(){if(!S.id)return;const n=Math.min(7,plantLoad().n||0);
   R(103,67,7,5,'#b8664a');R(102,66,9,2,'#c8785a');R(103,71,7,1,'#8a4a36');R(104,67,5,1,'#5a3a2a');
   if(n<2)return;const h=[0,0,2,4,7,9,11,12][n];R(106,66-h,1,h,'#5f9a58');
