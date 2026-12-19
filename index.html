@@ -921,7 +921,7 @@ const unlockOnce=()=>SND.unlock();
 ['pointerdown','touchend','keydown'].forEach(e=>document.addEventListener(e,unlockOnce,{capture:true,passive:true}));
 /* ================= 配樂（Gemini 生成，依場景淡入淡出） ================= */
 const BGM={on:localStorage.getItem('cityGlimmer.bgm')!=='0',cur:null,el:{},g:{},vol:{title:.5,room:.42,bar:.4,park:.42},
-  want(){if($('#title').classList.contains('on'))return 'title';return ({room:'room',bar:'bar',park:'park',street:'title',roof:MG.on==='tune'||RF.play?null:'park'})[S.scene]||null},
+  want(){if(window.Stall&&Stall.on)return 'bar';if($('#title').classList.contains('on'))return 'title';return ({room:'room',bar:'bar',park:'park',street:'title',roof:MG.on==='tune'||RF.play?null:'park'})[S.scene]||null},
   get(k){if(this.el[k])return this.el[k];const a=new Audio('audio/'+k+'.mp3');a.loop=true;a.preload='auto';a.volume=0;this.el[k]=a;
     try{if(SND.ac&&location.protocol!=='file:'){const s=SND.ac.createMediaElementSource(a),g=SND.ac.createGain();g.gain.value=0;s.connect(g);g.connect(SND.ac.destination);a.volume=1;this.g[k]=g}}catch(e){}return a},
   fade(k,to){const a=this.get(k),g=this.g[k];if(g){const t=SND.ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(to,t,.9)}
@@ -2869,7 +2869,9 @@ const _nn=newNight;newNight=function(id){const r=_nn.apply(this,arguments);try{c
 if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 applySelf();toTitle();layout();requestAnimationFrame(frame);
+window.__cg=Object.assign(window.__cg||{},{SND,glimAdd});
 }
 </script>
+<script src="stall.js"></script>
 </body>
 </html>
