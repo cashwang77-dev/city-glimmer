@@ -227,6 +227,7 @@ label.meta{display:block}
 @media (prefers-reduced-motion:reduce){.hs .dot{animation:none}#stage.shake{animation:none}.idc{transition:none}}
 .pill.ic{min-width:34px;justify-content:center;padding:2px 8px;font-size:16px}.pill.ic.off{opacity:.55}#hud{flex-wrap:nowrap}em.hl{font-style:normal}@media (max-width:440px){#hud{gap:5px;left:8px;right:8px}#hud .pill{padding:2px 7px;font-size:11.5px;gap:5px}.pill.ic{min-width:28px;font-size:14px}#hud #stp .stb{width:32px}#hud .hl{display:none}}#hud .pill{flex:0 0 auto}#hud #stp .stb{width:clamp(28px,12vw,90px)}
 </style>
+<script src="stats.js?v=1" data-game="glimmer"></script>
 </head>
 <body>
 <div id="app">
@@ -2374,7 +2375,7 @@ const PRO={
 function fadeTo(fn){S.fadeT=1;setTimeout(()=>{fn();S.fadeT=0},480)}
 const skip=id=>({l:'略過序章',cls:'ghost',fn:()=>{sub('');SW=null;OF.ph=0;TR.ph=null;stage.classList.remove('tap');fadeTo(()=>newNight(id))}});
 function setClock(v){$('#clock').textContent=v}
-function prologue(id){let pg=progOf(id);if(pg.done){pg={day:1,ph:[],ev:[],lw:pg.bw||[],wish:pg.wish,wk:(pg.wk||0)+1};saveProg(id,pg)}S.id=id;S.day=pg.day;const B=PRO[id],C=D(),P={off:C.off||B.off,st:[B.st[0],C.walk||B.st[1],B.st[2]],door:B.door};S.ended=false;document.body.classList.add('pro');
+function prologue(id){window.GSTAT&&GSTAT('start');let pg=progOf(id);if(pg.done){pg={day:1,ph:[],ev:[],lw:pg.bw||[],wish:pg.wish,wk:(pg.wk||0)+1};saveProg(id,pg)}S.id=id;S.day=pg.day;const B=PRO[id],C=D(),P={off:C.off||B.off,st:[B.st[0],C.walk||B.st[1],B.st[2]],door:B.door};S.ended=false;document.body.classList.add('pro');
   Object.assign(OF,{ph:0,prog:0,typing:1,sent:0,shut:0,tk:-9999,pops:[],next:performance.now()+1500,buzz:-9999,lights:3,unread:0,id});COL.forEach(c=>c.t0=0);S.ptime='18:42';
   fadeTo(()=>{S.scene='office';placeHS();setClock('18:42');SND.amb('office');stage.classList.add('tap');sub('……再一份就好。');
     show(`第${S.day}夜・${DAYS[S.day-1]}　18:42`,`《${C.t}》\n\n`+P.off+'\n\n（點畫面、按任意鍵，或按下面的按鈕繼續打字）',[{l:'繼續打報告',cls:'pri',keep:1,fn:typeOn},skip(id)])})}
@@ -2434,9 +2435,9 @@ function letter(){
   return P;
 }
 function snap(){try{const o=document.createElement('canvas');o.width=560;o.height=392;o.getContext('2d').drawImage(cv,L.ox*dpr,L.oy*dpr,1000*L.s*dpr,700*L.s*dpr,0,0,560,392);return o.toDataURL('image/jpeg',.72)}catch(e){return''}}
-function end(){if(S.ended||!S.id)return;
+function end(){if(S.ended||!S.id)return;window.GSTAT&&GSTAT('first');
   S.ended=true;placeHS();
-  {const p=progOf(S.id);p.st=Math.round(S.st||0);p.pd=S.pend||null;if(S.day===1)p.sh=[];(p.sh=p.sh||[])[S.day-1]=[Math.round(S.pk||0),p.st,S.crashed?1:0];p.cr=(S.day===1?0:(p.cr||0))+(S.crashed?1:0);p.ph[S.day-1]=S.phTag;p.ev[S.day-1]=S.evTag;S.fin=S.day>=WEEK?(D().fin||{})[weekTone(p.ph)]:null;if(S.fin){p.done=true;p.day=WEEK}else p.day=S.day+1;saveProg(S.id,p);S.next=p}
+  {const p=progOf(S.id);p.st=Math.round(S.st||0);p.pd=S.pend||null;if(S.day===1)p.sh=[];(p.sh=p.sh||[])[S.day-1]=[Math.round(S.pk||0),p.st,S.crashed?1:0];p.cr=(S.day===1?0:(p.cr||0))+(S.crashed?1:0);p.ph[S.day-1]=S.phTag;p.ev[S.day-1]=S.evTag;S.fin=S.day>=WEEK?(D().fin||{})[weekTone(p.ph)]:null;if(S.fin){window.GSTAT&&GSTAT('clear');p.done=true;p.day=WEEK}else p.day=S.day+1;saveProg(S.id,p);S.next=p}
   const d=new Date(),pad=x=>String(x).padStart(2,'0');
   const e={k:Date.now(),id:S.id,date:`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`,time:hh()+':00',day:S.day,ch:D().t,badge:pickBadge(),letter:letter(),img:snap(),sc:S.fin?(progOf(S.id).sh||null):null};
   const a=load();a.unshift(e);let ok=store(a);
