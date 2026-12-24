@@ -78,6 +78,7 @@ h2{font-size:26px}
 .btn:hover,.btn:focus-visible{background:rgba(255,180,138,.14);border-color:rgba(255,180,138,.5)}
 .btn.pri{background:var(--peach);color:#2a1822;border-color:transparent;font-weight:700;text-align:center}
 .btn.ghost{background:none;text-align:center;color:var(--mute)}
+.don{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .btn .tag{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .btn.pri .tag{color:#5a3a40}
 .btn .tag.ic{display:inline;margin-left:8px;color:var(--peach);letter-spacing:2px}
@@ -257,7 +258,7 @@ label.meta{display:block}
     <div class="ids" id="ids"></div>
     <div id="selfBox"></div>
     <div class="row">
-      <button class="btn" id="openAlbum" type="button">記憶相簿</button><button class="btn" id="toWall" type="button">♡ 看看大家今晚的心情</button><button class="btn ghost" id="editSelf" type="button" hidden>修改我的故事</button>
+      <button class="btn" id="openAlbum" type="button">記憶相簿</button><button class="btn" id="toWall" type="button">♡ 看看大家今晚的心情</button><button class="btn ghost" id="editSelf" type="button" hidden>修改我的故事</button><a class="btn ghost don" href="https://ko-fi.com/cash703856" target="_blank" rel="noopener">☕ 請作者喝杯咖啡</a>
       <span class="meta">建議開啟聲音。你寫下的文字與明信片只會存在這台裝置上；只有你主動按「分享」的心情，才會匿名出現在心情牆。</span>
     </div>
     <section id="wall" aria-label="今晚的心情牆">
@@ -2455,7 +2456,7 @@ const cardOv=$('#card'),albOv=$('#album');
 function openCard(e,fresh,saved){
   const B=BADGES[e.badge]||BADGES.care;
   cardOv.innerHTML=`<div class="wrap">${cardHTML(e)}<p class="award">${fresh&&S.fin?'<b>《'+esc(ID[S.id].name)+'》的一週・完結</b><br>':''}${fresh?`獲得心靈徽章《${esc(B.n)}》`+(saved?'，已收進記憶相簿。':'。（這台裝置的儲存空間不足，這張暫時無法存進相簿）'):`《${esc(B.n)}》`}</p>
-   <div class="cta">${fresh?`<button class="btn pri" data-c="again" type="button">${S.next&&S.next.done&&!S.next.sat?'週六早上・出門走走':S.next&&S.next.done&&!S.next.sun?'週日・睡到自然醒':S.next&&S.next.done?`這一週完結了・迎接${SEA_N[(SEA_BASE+(S.next.wk||0)+1)%4]}天的新一週`:`迎接下一夜（${DAYS[(S.next?S.next.day:1)-1]}）`}</button><button class="btn" data-c="share" type="button">把今晚的心情分享到心情牆</button><button class="btn" data-c="plane" type="button">摺一架紙飛機給陌生人</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>`:'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
+   <div class="cta">${fresh?`<button class="btn pri" data-c="again" type="button">${S.next&&S.next.done&&!S.next.sat?'週六早上・出門走走':S.next&&S.next.done&&!S.next.sun?'週日・睡到自然醒':S.next&&S.next.done?`這一週完結了・迎接${SEA_N[(SEA_BASE+(S.next.wk||0)+1)%4]}天的新一週`:`迎接下一夜（${DAYS[(S.next?S.next.day:1)-1]}）`}</button><button class="btn" data-c="share" type="button">把今晚的心情分享到心情牆</button><button class="btn" data-c="plane" type="button">摺一架紙飛機給陌生人</button><button class="btn" data-c="album" type="button">打開記憶相簿</button><button class="btn ghost" data-c="title" type="button">回到主畫面</button>${S.fin?'<a class="btn ghost don" href="https://ko-fi.com/cash703856" target="_blank" rel="noopener">☕ 請作者喝杯咖啡</a>':''}`:'<button class="btn pri" data-c="back" type="button">返回相簿</button>'}</div></div>`;
   cardOv.classList.add('on');cardOv.scrollTop=0;cardOv.querySelector('.btn')?.focus({preventScroll:true});
   if(fresh)SND.tone(523,.04,1.6),setTimeout(()=>SND.tone(784,.035,2),220);
 }
