@@ -351,7 +351,9 @@ async function day(g, again) {
   q('.say').classList.add('lowsay'); await play(plane(r, MOOD[m][1]), g, false); q('.say').classList.remove('lowsay');
   D = load(); D[today] = m; save(); dots(4, 4); try { CG().glimAdd && CG().glimAdd(1, '對面的窗'); } catch (e) { } window.GSTAT && GSTAT('daily');
   let k = 0; cutTo({ draw(dt) { k = still.matches ? 1 : Math.min(1, k + dt * .7); near(life[0], MOOD[m][1], k); }, down() { }, move() { }, up() { } });
-  await choose(`<p>${life[1]}</p>`, [['看整棟樓', 1, 'pri']]); alive(g); await tail(g);
+  const city = window.PLAZA && PLAZA.on; // 其他玩家今天放了什麼顏色
+  if (await choose(`<p>${life[1]}</p>`, [...(city ? [['看看整座城市', 2, 'pri']] : []), ['看整棟樓', 1, city ? '' : 'pri']]) === 2) { alive(g); await PZ_CITY(MOOD, m); }
+  alive(g); await tail(g);
 }
 const backJ = col => ({ draw() { const w = vw / 2 + 2, h = vh / 2 + 2; R('#141730', -w, -h, w * 2, h * 2); for (let i = 0; i < 40; i++) R('#59608c', (i * 83) % (w * 2) - w, (i * i * 29 + i * 41) % 150 - h, 1, 1); R('#2f2b48', -70, -70, 150, 120); for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) R((x * 5 + y * 3) % 4 ? '#232140' : '#e8b06a', -60 + x * 23, -60 + y * 24, 14, 16); R('#6b4a3c', -w, 46, w * 2, 12); R('#8a6249', -w, 46, w * 2, 2); R('#3a2734', -w, 58, w * 2, h); G('#ffb46a66', 0, 60, 130); const k = still.matches ? 1 : cl((T - t0) / 1.1, 0, 1), e = 1 - (1 - k) * (1 - k); c.save(); c.translate(lerp(110, 0, e), lerp(-80, 40, e) - Math.sin(k * PI) * 18); c.rotate(lerp(-1.9, -1.35, e)); c.scale(1.6, 1.6); c.fillStyle = col; c.beginPath(); c.moveTo(0, -16); c.lineTo(12, 12); c.lineTo(3, 8); c.lineTo(0, 13); c.lineTo(-3, 8); c.lineTo(-12, 12); c.fill(); c.fillStyle = 'rgba(30,20,50,.28)'; c.beginPath(); c.moveTo(0, -16); c.lineTo(3, 8); c.lineTo(0, 13); c.fill(); c.restore(); }, down() { }, move() { }, up() { } });
 let t0 = 0;
