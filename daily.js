@@ -382,6 +382,7 @@ function card() {
   const d = load(), t = keyOf(new Date()), done = d[t] != null; b.innerHTML = `<canvas width="140" height="88"></canvas><div><b>對面的窗</b><span>每天五分鐘。做三件小事，丟一架紙飛機，讓對面一扇窗亮起來。</span><span style="color:#ffe0a8">${done ? '今天的亮了。看看整棟樓' : '今天的窗還暗著'}</span></div>`;
   const k = b.querySelector('canvas').getContext('2d'); city(k, 140, 88, 77); k.fillStyle = '#2f2b48'; k.fillRect(26, 8, 88, 80); const days = Object.keys(d).sort().slice(-15); for (let i = 0; i < 16; i++) { const x = 33 + (i % 4) * 20, y = 14 + (i / 4 | 0) * 18, v = days[i], me = i === days.length; k.fillStyle = '#191730'; k.fillRect(x - 1, y - 1, 16, 14); k.fillStyle = v && MOOD[d[v]] ? MOOD[d[v]][1] : '#232140'; k.fillRect(x, y, 14, 12); if (me && !done) { k.strokeStyle = '#ffd98a'; k.strokeRect(x - 1.5, y - 1.5, 17, 15); } }
 }
+const tc = document.getElementById('toCity'); if (tc && window.PLAZA && PLAZA.on) { tc.hidden = false; tc.onclick = () => { const m = load()[keyOf(new Date())]; PZ_CITY(MOOD, m == null ? -1 : m); }; } // 還沒放今天的紙：只看，不算一票
 const api = window.Daily = { open, close, get on() { return on; }, frames: 0, date: '', dbg: { JOB, LIFE, SCN, jobsOf, lifeOf, get cur() { return cur; }, get vw() { return [vw, vh, sc]; } } };
 card();
 })();
